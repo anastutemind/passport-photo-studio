@@ -11,6 +11,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.FloatBuffer
+import java.security.MessageDigest
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -25,9 +26,11 @@ import kotlin.math.roundToInt
  */
 object MattingModel {
 
-    private const val MODEL_URL = "https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx?download=true"
+    private const val MODEL_URL = "https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/onnx/model.onnx?download=true"
     private const val MODEL_FILE = "modnet.onnx"
-    private const val MIN_VALID_BYTES = 20_000_000L   // fp32 model is ~26 MB; reject a truncated download
+    private const val MODEL_BYTES = 25_888_640L
+    /** The file is checked against this before use, so a broken or swapped download is never loaded. */
+    private const val MODEL_SHA256 = "07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9"
 
     @Volatile private var session: OrtSession? = null
     @Volatile private var env: OrtEnvironment? = null
@@ -35,13 +38,13 @@ object MattingModel {
     /** True once the model file is present locally (so the caller can skip the "downloading" message). */
     fun isModelCached(ctx: Context): Boolean {
         val f = File(ctx.filesDir, MODEL_FILE)
-        return f.exists() && f.length() >= MIN_VALID_BYTES
+        return f.exists() && f.length() == MODEL_BYTES
     }
 
     /** Download the model if needed. Returns the file, or null on failure. */
-    private fun ensureModel(ctx: Context): File? {
+    private fun ensureModel(ctx: Context, onProgress: (Float) -> Unit): File? {
         val f = File(ctx.filesDir, MODEL_FILE)
-        if (f.exists() && f.length() >= MIN_VALID_BYTES) return f
+        if (f.exists() && f.length() == MODEL_BYTES) return f
         if (f.exists()) f.delete()
         val tmp = File(ctx.filesDir, "$MODEL_FILE.part")
         return try {
@@ -61,23 +64,32 @@ object MattingModel {
                 redirects++
             }
             if (conn.responseCode !in 200..299) { conn.disconnect(); return null }
-            conn.inputStream.use { input -> tmp.outputStream().use { input.copyTo(it, 64 * 1024) } }
+            val sha = MessageDigest.getInstance("SHA-256")
+            conn.inputStream.use { input -> tmp.outputStream().use { out ->
+                val buf = ByteArray(64 * 1024); var done = 0L
+                while (true) {
+                    val n = input.read(buf); if (n < 0) break
+                    out.write(buf, 0, n); sha.update(buf, 0, n); done += n
+                    if (done > MODEL_BYTES) break
+                    onProgress(done / MODEL_BYTES.toFloat())
+                }
+            } }
             conn.disconnect()
-            if (tmp.length() < MIN_VALID_BYTES) { tmp.delete(); null }
+            if (tmp.length() != MODEL_BYTES || sha.digest().joinToString("") { "%02x".format(it) } != MODEL_SHA256) { tmp.delete(); null }
             else if (tmp.renameTo(f)) f else null
         } catch (e: Exception) {
             tmp.delete(); null
         }
     }
 
-    private fun ensureSession(ctx: Context): OrtSession? {
+    private fun ensureSession(ctx: Context, onProgress: (Float) -> Unit): OrtSession? {
         session?.let { return it }
         synchronized(this) {
             session?.let { return it }
-            val file = ensureModel(ctx) ?: return null
+            val file = ensureModel(ctx, onProgress) ?: return null
             return try {
                 val e = OrtEnvironment.getEnvironment()
-                val opts = OrtSession.SessionOptions().apply { setIntraOpNumThreads(2) }
+                val opts = OrtSession.SessionOptions().apply { setIntraOpNumThreads(Runtime.getRuntime().availableProcessors().coerceIn(2, 4)) }
                 val s = e.createSession(file.absolutePath, opts)
                 env = e; session = s; s
             } catch (e: Throwable) { null }
@@ -88,8 +100,8 @@ object MattingModel {
      * Returns an ARGB_8888 bitmap the same size as [src], with the original colours and a soft alpha
      * from the matte (transparent where background). Null if the model isn't available / fails.
      */
-    fun cutout(ctx: Context, src: Bitmap): Bitmap? {
-        val s = ensureSession(ctx) ?: run { Log.w("MattingModel", "no session (model not downloaded or failed to load) - falling back"); return null }
+    fun cutout(ctx: Context, src: Bitmap, onProgress: (Float) -> Unit = {}): Bitmap? {
+        val s = ensureSession(ctx, onProgress) ?: run { Log.w("MattingModel", "no session (model not downloaded or failed to load) - falling back"); return null }
         val environment = env ?: return null
         return try {
             val inName = s.inputNames.iterator().next()

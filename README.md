@@ -2,16 +2,16 @@
 
 A native Android app for producing print-ready passport / ID photos:
 
-- Pick a photo from the gallery
-- **Auto face-align** (levels the eyes, centers and sizes the head) + manual zoom / move / rotate
-- Brightness, contrast, saturation and **skin-blur** (targets skin tones only)
-- **One-tap background removal** (ML Kit Subject Segmentation), then pick a background color
-  (white / blue / black suggestions + full custom RGB)
-- Customizable **bottom strip** (candidate name, DOB, auto-filled date, extra lines; default white / black, fully editable)
-- **Print layout**: choose page size (A4 default), auto-tiles as many photos as fit, exports **JPG + PDF** at 300 DPI, or prints directly
+- **20 document presets** (India passport, visa, PAN, exam forms, USA, UK, Schengen and more) with size, head height and background
+- **Automatic fit**: levels the head and sizes it from chin to crown to the document's own rule; drag, pinch and turn to adjust
+- **Photo check**: head size, position, eyes, expression, lighting, sharpness and background, in plain words
+- **Background removal** with a hand brush for the edges
+- Light, retouching, makeup, clothes, and a name or date strip, with undo and redo
+- **Print sheets** on 4 x 6 in, 5 x 7 in, A4, A5 and Letter as PDF or JPG, or printed at true size
+- **Files for online forms** at exact pixels and under a KB limit
 
-Face detection and background removal run **on-device** via Google ML Kit. The background-removal
-model is fetched once through Google Play Services on first use, then works offline.
+Photos never leave the phone. The face finder is built in. The background model (26 MB) is downloaded once, checked
+against a fixed SHA-256, and then works offline.
 
 ## Build
 
@@ -54,6 +54,6 @@ device or emulator (Android 10 / API 29 or newer).
 ## Notes
 
 - Requires Android 10 (API 29) or newer.
-- No internet permission is declared for the app itself; ML Kit uses Google Play Services,
-  which is already present on the device, to fetch the segmentation model the first time.
+- The internet permission is used only to fetch the background model once.
+- Debug builds install next to the released app as `com.aps.passportphoto.debug`.
 - Saved files: JPG goes to **Pictures/PassportPhoto**, PDF to **Download/PassportPhoto**.

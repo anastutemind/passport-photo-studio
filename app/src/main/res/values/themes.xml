@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.PassportPhoto" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#FF0C0E13</item>
-        <item name="android:statusBarColor">#FF0C0E13</item>
-        <item name="android:navigationBarColor">#FF0C0E13</item>
-        <item name="android:windowLightStatusBar">false</item>
+    <color name="window">#FFF6F7F9</color>
+    <style name="Theme.PassportPhoto" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window</item>
     </style>
 </resources>
