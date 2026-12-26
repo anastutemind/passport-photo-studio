@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One-colour mark for Android's themed icons: the card with the portrait cut out of it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF000000" android:fillType="evenOdd"
+        android:pathData="M35,24h38a5,5 0 0 1 5,5v50a5,5 0 0 1 -5,5H35a5,5 0 0 1 -5,-5V29a5,5 0 0 1 5,-5z M54,33m-9.5,9.5a9.500,9.500 0 1,0 19,0a9.500,9.500 0 1,0 -19,0 M38,77 C38,63 45,56 54,56 C63,56 70,63 70,77 Z" />
+</vector>

@@ -17,6 +17,13 @@ object ImageUtils {
     /** Convert millimetres to pixels at print DPI. */
     fun mmToPx(mm: Float): Int = round(mm / 25.4f * DPI).toInt()
 
+    /** A new bitmap wearing [alpha]'s transparency over [src]'s colours, at [src]'s full size. */
+    fun wear(src: Bitmap, alpha: ByteArray, w: Int, h: Int): Bitmap {
+        val px = IntArray(w * h) { (alpha[it].toInt() and 0xFF) shl 24 }
+        val small = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+        val out = alphaFrom(src, small); small.recycle(); return out
+    }
+
     /** Decode a picked image into a software ARGB_8888 bitmap, capped to [maxDim] on the long side. */
     fun decodeBitmap(context: Context, uri: Uri, maxDim: Int = 2200): Bitmap {
         val source = ImageDecoder.createSource(context.contentResolver, uri)
@@ -217,12 +224,12 @@ object ImageUtils {
 
     private fun isSkin(r: Int, g: Int, b: Int): Boolean {
         val mx = maxOf(r, g, b); val mn = minOf(r, g, b)
-        if (mx < 70 || mx > 250) return false     // too dark (hair/shadow) or blown out
-        if (mx - mn < 12) return false            // greyish: eye whites, neutral background
+        if (mx < 42 || mx > 252) return false     // too dark (hair/shadow) or blown out
+        if (mx - mn < maxOf(8, mx / 9)) return false  // greyish: eye whites, neutral background
         if (!(r > g && g >= b)) return false       // skin tends to R >= G >= B
         val cb = 128f - 0.168736f * r - 0.331264f * g + 0.5f * b
         val cr = 128f + 0.5f * r - 0.418688f * g - 0.081312f * b
-        return cb in 80f..128f && cr in 136f..176f
+        return cb in 80f..128f && cr in (if (mx < 90) 132f else 136f)..176f
     }
 
     private fun pixelsOf(bmp: Bitmap): IntArray {

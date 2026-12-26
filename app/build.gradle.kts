@@ -27,8 +27,8 @@ android {
         applicationId = "com.aps.passportphoto"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 6
+        versionName = "2.0.1"
         // Only ship arm64 native libs (ONNX Runtime) - covers essentially every phone on minSdk 29
         // and keeps the APK small instead of bundling x86/armeabi variants.
         ndk { abiFilters += listOf("arm64-v8a") }
@@ -46,6 +46,8 @@ android {
     }
 
     buildTypes {
+        // lets the test build run on a computer's virtual phone; the released app stays arm64 only
+        debug { applicationIdSuffix = ".debug"; ndk { abiFilters += listOf("x86_64") } }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -85,15 +87,15 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.print:print:1.0.0")
+    testImplementation("junit:junit:4.13.2")
 
     // On-device ML (face alignment + background removal)
-    implementation("com.google.android.gms:play-services-mlkit-face-detection:17.1.0")
+    implementation("com.google.mlkit:face-detection:16.1.7")   // built in, so it works offline from the first photo
     implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
 
     // On-device alpha matting (MODNet via ONNX Runtime); model downloaded on first use
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.19.2")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
