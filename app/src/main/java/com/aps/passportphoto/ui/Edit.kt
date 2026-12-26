@@ -211,6 +211,7 @@ private fun WearPanel(vm: EditorViewModel) {
         }
     }
     if (e.attire > 0) {
+        Text("Open necks work best. If your own collar shows, rub it out with the edge brush under Background.", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
         Dial("Size", e.attireSize, .6f..1.6f, 1f, ::percent, vm::endRun) { v -> vm.change("as") { it.copy(attireSize = v) } }
         Dial("Up and down", e.attireY, -.25f..25f / 100, 0f, ::signed, vm::endRun) { v -> vm.change("ay") { it.copy(attireY = v) } }
         Dial("Left and right", e.attireX, -.25f..25f / 100, 0f, ::signed, vm::endRun) { v -> vm.change("ax") { it.copy(attireX = v) } }

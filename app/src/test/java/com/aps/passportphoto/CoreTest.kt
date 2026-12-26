@@ -92,4 +92,20 @@ class CoreTest {
     }
     @Test fun `a face outside the finished photo is not counted`() { val d = Docs.byId("in-passport"); val f = face().copy(others = listOf(Pt(700f, 1900f))); assertTrue(Checks.run(f, d, Fit.toDocument(f, d, Edit(), 1500, 2000), calm, 1500, 2000).none { it.title == "More than one face" }) }
     @Test fun `edits are not questioned for a job form`() { val f = face(); assertTrue(Checks.run(f, Docs.byId("in-form"), Edit(attire = 1), calm, 1500, 2000).none { it.title.startsWith("Edited") }) }
+
+    @Test fun `a high collar is taken away but hair and skin stay`() {
+        val w = 100; val h = 130; val face = 50f; val skin = 0xFFC99A7C.toInt(); val hair = 0xFF2A211D.toInt(); val blue = 0xFF1F6FA8.toInt()
+        // face in the middle, long hair on the right, a blue collar up to the mouth on the left and blue shoulders
+        val px = IntArray(w * h) { i -> val x = i % w; val y = i / w
+            when { y < 25 -> hair; x in 25..75 && y < 100 -> skin; x > 75 && y < 104 -> hair; x < 25 && y in 80..99 || y >= 100 -> blue; else -> 0 } }
+        val m = com.aps.passportphoto.core.OwnClothes.mask(px, w, h, 50f, 45f, 95f, face)
+        fun at(x: Int, y: Int) = m[y * w + x]
+        assertTrue("collar above the chin", at(8, 90) > .9f)
+        assertTrue("shoulder", at(8, 120) > .9f && at(92, 120) > .9f)
+        assertTrue("hair beside the jaw", at(85, 85) < .1f)
+        assertTrue("cheek and chin", at(50, 80) == 0f && at(35, 85) < .1f)
+        // a dark jacket under a dark beard or long hair must never eat into the face
+        val dark = com.aps.passportphoto.core.OwnClothes.mask(IntArray(px.size) { if (px[it] == blue) 0xFF25201F.toInt() else px[it] }, w, h, 50f, 45f, 95f, face)
+        for (y in 0..90) for (x in 0 until w) assertTrue("kept at $x,$y", dark[y * w + x] < .1f)
+    }
 }

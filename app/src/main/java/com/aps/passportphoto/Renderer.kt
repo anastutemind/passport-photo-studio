@@ -52,7 +52,7 @@ class Renderer(private val ctx: Context) {
         ImageUtils.applySkinEffects(person, e.smooth, e.blemish, e.brighten)
         ImageUtils.applySharpen(person, e.sharpen)
         src.face?.contours?.let { if (e.makeup) { skinMakeup(person, m, it, e); makeup(pc, m, it, e) } }
-        if (cut != null && e.attire > 0) hideOwnClothes(pc, src, e, w, h)
+        if (cut != null && e.attire > 0) hideOwnClothes(pc, person, src, e, w, h)
         if (cut != null) { c.drawColor(e.background); c.drawBitmap(person, 0f, 0f, null); person.recycle() }
         light?.invoke(measure(out, src, e))
         attire(e.attire)?.let { clothes(c, it, attires[e.attire], src, e, w, h) }
@@ -91,12 +91,16 @@ class Renderer(private val ctx: Context) {
         return Light((l + r) / 2f, abs(l - r) / max(1f, max(l, r)), kotlin.math.sqrt(max(0f, sq / k - mean * mean)), Color.rgb((cr / k).toInt(), (cg / k).toInt(), (cb / k).toInt()))
     }
 
-    /** The person's own shoulders may be higher than the new clothes, so they are faded out beside the neck. Hair near the face stays. */
-    private fun hideOwnClothes(c: Canvas, src: Source, e: Edit, w: Int, h: Int) {
+    /** The person's own collar or shoulders may be higher than the new clothes, so they are taken away beside the neck. */
+    private fun hideOwnClothes(c: Canvas, person: Bitmap, src: Source, e: Edit, w: Int, h: Int) {
         val f = src.face ?: return; val fw = w.toFloat(); val fh = h.toFloat(); val face = f.width * Fit.cover(src.w, src.h, fw, fh) * e.scale
-        val chin = Fit.map(f.chin, e, src.w, src.h, fw, fh); val eyes = Fit.map(f.eyes, e, src.w, src.h, fw, fh); val x = (chin.x + eyes.x) / 2
-        for (side in intArrayOf(-1, 1)) c.drawRect(if (side < 0) RectF(0f, chin.y, x, fh) else RectF(x, chin.y, fw, fh), Paint().apply {
-            blendMode = BlendMode.DST_OUT; shader = LinearGradient(x + side * face * .42f, 0f, x + side * face * .54f, 0f, Color.TRANSPARENT, Color.BLACK, Shader.TileMode.CLAMP) })
+        val chin = Fit.map(f.chin, e, src.w, src.h, fw, fh); val eyes = Fit.map(f.eyes, e, src.w, src.h, fw, fh)
+        val k = min(1f, 200f / w); val sw = max(1, (w * k).roundToInt()); val sh = max(1, (h * k).roundToInt())
+        val small = Bitmap.createScaledBitmap(person, sw, sh, true); val px = IntArray(sw * sh); small.getPixels(px, 0, sw, 0, 0, sw, sh)
+        if (small !== person) small.recycle()
+        val away = OwnClothes.mask(px, sw, sh, (chin.x + eyes.x) / 2 * k, eyes.y * k, chin.y * k, face * k)
+        val mask = Bitmap.createBitmap(IntArray(px.size) { (away[it] * 255).roundToInt() shl 24 }, sw, sh, Bitmap.Config.ARGB_8888)
+        c.drawBitmap(mask, null, RectF(0f, 0f, fw, fh), Paint(Paint.FILTER_BITMAP_FLAG).apply { blendMode = BlendMode.DST_OUT }); mask.recycle()
     }
 
     /** Puts the collar at the person's neck and sizes it from the face, then applies the user's own adjustment. */
