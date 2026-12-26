@@ -33,15 +33,17 @@ fun DrawScope.docFigure(d: DocSpec, at: Offset, h: Float, paper: Color, person: 
     val w = h * d.aspect
     drawRect(paper, at, Size(w, h))
     clipRect(at.x, at.y, at.x + w, at.y + h) {
-        val u = minOf(w, h * .8f); val cx = at.x + w / 2; val base = at.y + h; val top = base - u * .98f
-        drawOval(person, Offset(cx - u * .185f, top), Size(u * .37f, u * .46f))
-        // shoulders: one smooth curve that rises to the neck and runs off the bottom edge
+        // one unit is the figure's height; the head is 5 wide to 6.5 tall and the shoulders are 2.3 heads wide on every paper shape
+        val u = minOf(w * 1.08f, h * .88f); val cx = at.x + w / 2; val base = at.y + h
+        drawOval(person, Offset(cx - u * .205f, base - u * .965f), Size(u * .41f, u * .53f))
         drawPath(Path().apply {
-            val y = top + u * .53f
-            moveTo(cx - u * .41f, base + 1f)
-            cubicTo(cx - u * .41f, y + u * .16f, cx - u * .30f, y + u * .02f, cx - u * .13f, y)
-            cubicTo(cx - u * .07f, y + u * .06f, cx + u * .07f, y + u * .06f, cx + u * .13f, y)
-            cubicTo(cx + u * .30f, y + u * .02f, cx + u * .41f, y + u * .16f, cx + u * .41f, base + 1f); close()
+            fun x(v: Float) = cx + v * u
+            fun y(v: Float) = base - v * u
+            moveTo(x(-.11f), y(.56f)); lineTo(x(-.11f), y(.43f))
+            cubicTo(x(-.11f), y(.37f), x(-.15f), y(.35f), x(-.235f), y(.32f))
+            cubicTo(x(-.39f), y(.265f), x(-.475f), y(.22f), x(-.49f), y(-.02f)); lineTo(x(.49f), y(-.02f))
+            cubicTo(x(.475f), y(.22f), x(.39f), y(.265f), x(.235f), y(.32f))
+            cubicTo(x(.15f), y(.35f), x(.11f), y(.37f), x(.11f), y(.43f)); lineTo(x(.11f), y(.56f)); close()
         }, person)
     }
     drawRect(edge, at, Size(w, h), style = Stroke(1.dp.toPx()))
