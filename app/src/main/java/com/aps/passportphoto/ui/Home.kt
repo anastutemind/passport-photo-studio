@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -89,24 +91,33 @@ private fun Sheet(d: DocSpec) {
     val c = MaterialTheme.colorScheme
     Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
         Text(d.title.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.headlineMedium)
-        Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.size(124.dp, 150.dp)) {
-                val h = minOf(size.height, size.width / d.aspect); docFigure(d, Offset(0f, (size.height - h) / 2), h, Color(d.background), Color(0xFF9AA7BF), c.outline)
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            val measure = androidx.compose.ui.text.rememberTextMeasurer(); val label = MaterialTheme.typography.labelSmall.copy(color = c.onSurfaceVariant)
+            Canvas(Modifier.size(142.dp, 172.dp)) {
+                // the photo at its true shape, with its width and height marked the way a technical drawing marks them
+                val gap = 24.dp.toPx(); val h = minOf(size.height - gap, (size.width - gap) / d.aspect); val w = h * d.aspect; val tick = 4.dp.toPx(); val line = 1.dp.toPx(); val ink = c.onSurfaceVariant
+                val at = Offset(gap, (size.height - gap - h) / 2); docFigure(d, at, h, Color(d.background), Color(0xFF9AA7BF), c.outline)
+                val x = at.x - 9.dp.toPx(); val y = at.y + h + 9.dp.toPx()
+                drawLine(ink, Offset(x, at.y), Offset(x, at.y + h), line); for (q in listOf(at.y, at.y + h)) drawLine(ink, Offset(x - tick, q), Offset(x + tick, q), line)
+                drawLine(ink, Offset(at.x, y), Offset(at.x + w, y), line); for (q in listOf(at.x, at.x + w)) drawLine(ink, Offset(q, y - tick), Offset(q, y + tick), line)
+                fun mark(t: String, p: Offset, turn: Float) { val m = measure.measure(t, label); val pad = 3.dp.toPx()
+                    rotate(turn, p) { drawRect(c.background, Offset(p.x - m.size.width / 2f - pad, p.y - m.size.height / 2f), Size(m.size.width + pad * 2, m.size.height.toFloat())); drawText(m, topLeft = Offset(p.x - m.size.width / 2f, p.y - m.size.height / 2f)) } }
+                mark(com.aps.passportphoto.core.mm(d.h), Offset(x, at.y + h / 2), -90f); mark(com.aps.passportphoto.core.mm(d.w), Offset(at.x + w / 2, y), 0f)
             }
-            Column(Modifier.padding(start = 20.dp), Arrangement.spacedBy(9.dp)) {
-                Fact("Photo", d.size); Fact("Head", "${com.aps.passportphoto.core.mm(d.headMin)} to ${com.aps.passportphoto.core.mm(d.headMax)} mm"); Fact("Background", d.backgroundName)
+            Column(Modifier.padding(start = 16.dp)) {
+                Fact("Photo", d.size, true); Fact("Head", "${com.aps.passportphoto.core.mm(d.headMin)} to ${com.aps.passportphoto.core.mm(d.headMax)} mm"); Fact("Background", d.backgroundName)
                 d.online?.let { Fact("Online", "${it.w} × ${it.h} px" + if (it.maxKb in 1..999) ", up to ${it.maxKb} KB" else "") }
             }
         }
         d.note?.let { Text(it, Modifier.padding(bottom = 16.dp), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant) }
     }
 }
-@Composable private fun Fact(k: String, v: String) = Column { Text(k, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(v, style = MaterialTheme.typography.titleSmall) }
+@Composable private fun Fact(k: String, v: String, first: Boolean = false) = Column { if (!first) HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outline); Text(k, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(v, style = MaterialTheme.typography.titleSmall) }
 
 @Composable
 fun SearchBox(q: String, onChange: (String) -> Unit) {
     val c = MaterialTheme.colorScheme
-    Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth().heightIn(min = 50.dp).clip(RoundedCornerShape(14.dp)).background(c.surface).border(1.dp, c.outline, RoundedCornerShape(14.dp)).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth().heightIn(min = 50.dp).clip(RoundedCornerShape(6.dp)).background(c.surface).border(1.dp, c.outline, RoundedCornerShape(6.dp)).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Ic.search, size = 20.dp, tint = c.onSurfaceVariant); Spacer(Modifier.width(10.dp))
         BasicTextField(q, onChange, Modifier.weight(1f), singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = c.onSurface), cursorBrush = SolidColor(c.primary)) { f -> Box { if (q.isEmpty()) Text("Search country or size", style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant); f() } }
         if (q.isNotEmpty()) IconBtn(Ic.close, "Clear search") { onChange("") }

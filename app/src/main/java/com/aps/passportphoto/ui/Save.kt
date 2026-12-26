@@ -44,8 +44,8 @@ fun SaveScreen(vm: EditorViewModel) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(18.dp, 14.dp), Arrangement.spacedBy(16.dp)) {
             Segments(listOf("Print", "Online form"), tab) { tab = it }
             if (tab == 0) {
-                Box(Modifier.fillMaxWidth().height(286.dp).background(LocalExtra.current.table, RoundedCornerShape(16.dp)).padding(18.dp), Alignment.Center) {
-                    if (plan != null) Canvas(Modifier.aspectRatio(plan.w / plan.h).shadow(6.dp)) { vm.preview?.let { p -> drawIntoCanvas { Exporter.drawSheet(it.nativeCanvas, plan, p, d, size.width / plan.w, o.cutLines) } } }
+                Box(Modifier.fillMaxWidth().height(286.dp).background(LocalExtra.current.table, RoundedCornerShape(4.dp)).padding(18.dp), Alignment.Center) {
+                    if (plan != null) Canvas(Modifier.aspectRatio(plan.w / plan.h).shadow(2.dp)) { vm.preview?.let { p -> drawIntoCanvas { Exporter.drawSheet(it.nativeCanvas, plan, p, d, size.width / plan.w, o.cutLines) } } }
                     else Text("This photo is larger than the paper. Choose a bigger paper.", style = MaterialTheme.typography.bodyMedium)
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { Paper.all.forEach { p -> Chip(p.name, p == o.paper) { vm.updateSheet(o.copy(paper = p, copies = 0)) } } }
@@ -59,10 +59,10 @@ fun SaveScreen(vm: EditorViewModel) {
                 Toggle("Cutting lines", o.cutLines) { vm.updateSheet(o.copy(cutLines = it)) }
                 Text("Print at 100% or actual size. Turn off \"fit to page\", or the photos come out the wrong size.", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
             } else {
-                Box(Modifier.fillMaxWidth().height(230.dp).background(LocalExtra.current.table, RoundedCornerShape(16.dp)).padding(18.dp), Alignment.Center) { vm.preview?.let { Image(it.asImageBitmap(), "Your photo", Modifier.shadow(6.dp)) } }
+                Box(Modifier.fillMaxWidth().height(230.dp).background(LocalExtra.current.table, RoundedCornerShape(4.dp)).padding(18.dp), Alignment.Center) { vm.preview?.let { Image(it.asImageBitmap(), "Your photo", Modifier.shadow(2.dp)) } }
                 Column { Text("File for uploading", style = MaterialTheme.typography.titleMedium); Text(if (d.online != null) "Filled in with common limits for this document. Change them if your form says otherwise." else "Enter what your form asks for.", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant) }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    @Composable fun num(label: String, v: String, f: (String) -> Unit) = OutlinedTextField(v, { f(it.filter(Char::isDigit).take(5)) }, Modifier.weight(1f), singleLine = true, label = { Text(label, maxLines = 1) }, shape = RoundedCornerShape(12.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    @Composable fun num(label: String, v: String, f: (String) -> Unit) = OutlinedTextField(v, { f(it.filter(Char::isDigit).take(5)) }, Modifier.weight(1f), singleLine = true, label = { Text(label, maxLines = 1) }, shape = RoundedCornerShape(6.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                     num("Width px", pw) { pw = it }; num("Height px", ph) { ph = it }; num("Max KB", kb) { kb = it }
                 }
                 if (valid && !vm.edit.cut && kotlin.math.abs(spec.w.toFloat() / spec.h - d.aspect) > .03f) Text("This shape is different from the photo, so empty strips may show at the sides. Use a plain background to avoid that.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.warn)

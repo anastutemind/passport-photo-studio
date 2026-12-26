@@ -59,10 +59,10 @@ fun IconBtn(i: ImageVector, label: String, enabled: Boolean = true, onClick: () 
 @Composable
 fun BigButton(text: String, icon: ImageVector? = null, modifier: Modifier = Modifier, primary: Boolean = true, enabled: Boolean = true, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    Surface(onClick, modifier.heightIn(min = 54.dp), enabled, RoundedCornerShape(14.dp), if (primary) c.primary else c.surface, if (primary) c.onPrimary else c.onSurface, border = if (primary) null else BorderStroke(1.dp, c.outline)) {
+    Surface(onClick, modifier.heightIn(min = 54.dp), enabled, RoundedCornerShape(6.dp), if (primary) c.primary else c.surface, if (primary) c.onPrimary else c.onSurface, border = if (primary) null else BorderStroke(1.dp, c.outline)) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp).alpha(if (enabled) 1f else .45f), Arrangement.Center, Alignment.CenterVertically) {
             if (icon != null) { Icon(icon, size = 21.dp); Spacer(Modifier.width(9.dp)) }
-            Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+            Text(text, maxLines = 1, softWrap = false, fontSize = MaterialTheme.typography.labelLarge.fontSize * (androidx.compose.ui.platform.LocalDensity.current.fontScale.let { it.coerceAtMost(1.1f) / it }), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
         }
     }
 }
@@ -71,7 +71,7 @@ fun BigButton(text: String, icon: ImageVector? = null, modifier: Modifier = Modi
 @Composable
 fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    Box(modifier.heightIn(min = 42.dp).clip(RoundedCornerShape(12.dp)).background(if (on) c.primaryContainer else c.surfaceVariant).then(if (on) Modifier.border(1.5.dp, c.primary, RoundedCornerShape(12.dp)) else Modifier)
+    Box(modifier.heightIn(min = 42.dp).clip(RoundedCornerShape(6.dp)).background(if (on) c.primaryContainer else c.surfaceVariant).then(if (on) Modifier.border(1.5.dp, c.primary, RoundedCornerShape(6.dp)) else Modifier)
         .clickable(role = Role.Tab, onClick = onClick).semantics { selected = on }.padding(horizontal = 14.dp, vertical = 10.dp), Alignment.Center) {
         Text(text, style = MaterialTheme.typography.labelMedium, color = if (on) c.onPrimaryContainer else c.onSurface, maxLines = 1)
     }
@@ -80,9 +80,9 @@ fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -
 @Composable
 fun Segments(items: List<String>, at: Int, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
     val c = MaterialTheme.colorScheme
-    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.surfaceVariant).padding(4.dp)) {
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(c.surfaceVariant).padding(4.dp)) {
         items.forEachIndexed { i, t ->
-            Box(Modifier.weight(1f).heightIn(min = 42.dp).clip(RoundedCornerShape(11.dp)).background(if (i == at) c.surface else Color.Transparent).clickable(role = Role.Tab) { onPick(i) }.semantics { selected = i == at }.padding(8.dp), Alignment.Center) {
+            Box(Modifier.weight(1f).heightIn(min = 42.dp).clip(RoundedCornerShape(4.dp)).background(if (i == at) c.surfaceBright else Color.Transparent).clickable(role = Role.Tab) { onPick(i) }.semantics { selected = i == at }.padding(8.dp), Alignment.Center) {
                 Text(t, style = MaterialTheme.typography.labelLarge, color = if (i == at) c.onSurface else c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -97,7 +97,7 @@ fun Dial(label: String, value: Float, range: ClosedFloatingPointRange<Float>, ze
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
-            Text(show(value), Modifier.clip(RoundedCornerShape(8.dp)).clickable(moved, onClickLabel = "Reset $label") { onChange(zero); onEnd() }.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, color = if (moved) c.primary else c.onSurfaceVariant)
+            Text(show(value), Modifier.clip(RoundedCornerShape(4.dp)).clickable(moved, onClickLabel = "Reset $label") { onChange(zero); onEnd() }.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, color = if (moved) c.primary else c.onSurfaceVariant)
         }
         val ix = remember { MutableInteractionSource() }
         val colors = SliderDefaults.colors(thumbColor = c.primary, activeTrackColor = c.primary, inactiveTrackColor = c.outline)

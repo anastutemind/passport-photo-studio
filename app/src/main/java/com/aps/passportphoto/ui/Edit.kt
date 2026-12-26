@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.aps.passportphoto.*
 import com.aps.passportphoto.R
 import com.aps.passportphoto.core.*
@@ -42,12 +43,12 @@ fun Editor(vm: EditorViewModel, onBack: () -> Unit, onPick: () -> Unit, onCamera
     Column(Modifier.fillMaxSize().background(x.table)) {
         Row(Modifier.background(c.surface).statusBarsPadding().fillMaxWidth().padding(4.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn(Ic.back, "Back", onClick = onBack)
-            Row(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = "Change document") { docs = true }.padding(8.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = "Change document") { docs = true }.padding(8.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f, false)) { Text(vm.doc.title.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(vm.doc.size, style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant) }
                 Icon(Ic.down, size = 18.dp, tint = c.onSurfaceVariant)
             }
             IconBtn(Ic.undo, "Undo", vm.canUndo) { vm.undo() }; IconBtn(Ic.redo, "Redo", vm.canRedo) { vm.redo() }
-            Surface({ vm.screen = Screen.SAVE }, Modifier.padding(horizontal = 6.dp).height(42.dp), vm.source != null && vm.busy == null, RoundedCornerShape(12.dp), c.primary, c.onPrimary) { Box(Modifier.padding(horizontal = 18.dp), Alignment.Center) { Text("Done", style = MaterialTheme.typography.labelLarge) } }
+            Surface({ vm.screen = Screen.SAVE }, Modifier.padding(horizontal = 6.dp).height(42.dp), vm.source != null && vm.busy == null, RoundedCornerShape(6.dp), c.primary, c.onPrimary) { Box(Modifier.padding(horizontal = 18.dp), Alignment.Center) { Text("Done", style = MaterialTheme.typography.labelLarge) } }
         }
         Stage(vm, tool == Tool.MOVE, Modifier.weight(1f).fillMaxWidth()) { report = true }
         Column(Modifier.background(c.surface).navigationBarsPadding()) {
@@ -58,7 +59,7 @@ fun Editor(vm: EditorViewModel, onBack: () -> Unit, onPick: () -> Unit, onCamera
             Row(Modifier.fillMaxWidth().padding(4.dp, 2.dp)) {
                 Tool.entries.forEach { t ->
                     val on = t == tool; val tint = if (on) c.primary else c.onSurfaceVariant
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Tab) { tool = t; vm.endRun() }.semantics { selected = on }.padding(vertical = 9.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) { Icon(icon(t), size = 23.dp, tint = tint); Text(t.label, style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible) }
+                    Column(Modifier.weight(t.label.length.coerceAtLeast(6) + 2f).clip(RoundedCornerShape(6.dp)).clickable(role = Role.Tab) { tool = t; vm.endRun() }.semantics { selected = on }.padding(vertical = 9.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) { Icon(icon(t), size = 23.dp, tint = tint); Text(t.label, style = MaterialTheme.typography.labelSmall, fontSize = 13.sp / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f), color = tint, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible) }
                 }
             }
         }
@@ -204,8 +205,8 @@ private fun WearPanel(vm: EditorViewModel) {
     Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
         Renderer.attires.forEachIndexed { i, a ->
             val pic by produceState<ImageBitmap?>(null, a.file) { value = a.file?.let { f -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { ctx.assets.open("attire/$f").use { s -> android.graphics.BitmapFactory.decodeStream(s, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 })?.asImageBitmap() } }.getOrNull() } } }
-            Column(Modifier.width(92.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.RadioButton) { vm.change(null) { it.copy(attire = i, attireX = 0f, attireY = 0f, attireSize = 1f) } }.semantics { selected = i == e.attire }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFB9C4D6)).then(if (i == e.attire) Modifier.border(2.5.dp, c.primary, RoundedCornerShape(12.dp)) else Modifier), Alignment.BottomCenter) { pic?.let { Image(it, null, Modifier.fillMaxWidth().padding(horizontal = 6.dp)) } ?: if (i == 0) Box(Modifier.fillMaxSize(), Alignment.Center) { Icon(Ic.close, tint = Color(0xFF33405A)) } else Unit }
+            Column(Modifier.width(92.dp).clip(RoundedCornerShape(6.dp)).clickable(role = Role.RadioButton) { vm.change(null) { it.copy(attire = i, attireX = 0f, attireY = 0f, attireSize = 1f) } }.semantics { selected = i == e.attire }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFFB9C4D6)).then(if (i == e.attire) Modifier.border(2.5.dp, c.primary, RoundedCornerShape(6.dp)) else Modifier), Alignment.BottomCenter) { pic?.let { Image(it, null, Modifier.fillMaxWidth().padding(horizontal = 6.dp)) } ?: if (i == 0) Box(Modifier.fillMaxSize(), Alignment.Center) { Icon(Ic.close, tint = Color(0xFF33405A)) } else Unit }
                 Text(a.name, Modifier.padding(vertical = 5.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1)
             }
         }
@@ -224,7 +225,7 @@ private fun TextPanel(vm: EditorViewModel) {
     Toggle("Name or date strip", e.caption) { on -> vm.change(null) { it.copy(caption = on) }; if (vm.source?.face != null) vm.fit() }
     if (!e.caption) { Text("Some Indian exam forms ask for the name and photo date printed under the face.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); return }
     Caution(vm, "Printed text")
-    e.lines.forEachIndexed { i, l -> OutlinedTextField(l.text, { t -> vm.change("line$i") { x -> x.copy(lines = x.lines.mapIndexed { k, o -> if (k == i) CaptionLine(t.isNotBlank(), t) else o }) } }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(hints[i]) }, shape = RoundedCornerShape(12.dp)) }
+    e.lines.forEachIndexed { i, l -> OutlinedTextField(l.text, { t -> vm.change("line$i") { x -> x.copy(lines = x.lines.mapIndexed { k, o -> if (k == i) CaptionLine(t.isNotBlank(), t) else o }) } }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(hints[i]) }, shape = RoundedCornerShape(6.dp)) }
     Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { Renderer.fonts.forEachIndexed { i, f -> Chip(f.first, i == e.captionFont) { vm.change(null) { it.copy(captionFont = i) } } } }
     Dial("Strip height", e.captionMm, 4f..15f, 8f, { "%.1f mm".format(it) }, vm::endRun) { v -> vm.change("ch") { it.copy(captionMm = v) } }
     Dial("Text size", e.captionSize, .5f..1.3f, 1f, ::percent, vm::endRun) { v -> vm.change("cs") { it.copy(captionSize = v) } }
