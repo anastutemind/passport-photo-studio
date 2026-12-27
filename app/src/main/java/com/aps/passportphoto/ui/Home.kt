@@ -1,5 +1,8 @@
 package com.aps.passportphoto.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,6 +23,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -53,13 +58,16 @@ fun Home(vm: EditorViewModel, onCamera: () -> Unit, onPick: () -> Unit, onTheme:
     val found = remember(q) { if (q.isBlank()) emptyList() else Docs.search(q) }
     val rest = remember { Docs.all - Docs.popular.toSet() }
     Column(Modifier.fillMaxSize().background(c.background)) {
-        LazyColumn(Modifier.weight(1f), contentPadding = WindowInsets.statusBars.asPaddingValues()) {
+        val list = androidx.compose.foundation.lazy.rememberLazyListState()
+        Box(Modifier.weight(1f)) {
+        LazyColumn(Modifier.fillMaxSize(), list) {
             item {
-                Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Passport Photo Studio", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant)
-                    IconBtn(when (vm.theme) { 1 -> Ic.light; 2 -> Ic.dark; else -> Ic.phone }, "Theme", onClick = onTheme)
+                Sheet(vm.doc) {
+                    Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Passport Photo Studio", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant)
+                        IconBtn(when (vm.theme) { 1 -> Ic.light; 2 -> Ic.dark; else -> Ic.phone }, "Theme", onClick = onTheme)
+                    }
                 }
-                Sheet(vm.doc)
                 SearchBox(q) { q = it }
             }
             if (q.isNotBlank()) {
@@ -73,6 +81,10 @@ fun Home(vm: EditorViewModel, onCamera: () -> Unit, onPick: () -> Unit, onTheme:
                     TextButton({ runCatching { web.openUri("https://anastutemind.github.io/passport-photo-studio-privacy-policy.html") } }, Modifier.padding(start = 8.dp, bottom = 16.dp)) { Text("Privacy policy") } }
             }
         }
+        // the list must not run into the clock and battery
+        val moved by remember { androidx.compose.runtime.derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 60 } }
+        if (moved) Box(Modifier.fillMaxWidth().background(c.background).statusBarsPadding())
+        }
         HorizontalDivider(color = c.outlineVariant)
         Row(Modifier.background(c.surface).navigationBarsPadding().imePadding().padding(16.dp, 12.dp), Arrangement.spacedBy(10.dp)) {
             BigButton("Choose photo", Ic.gallery, Modifier.weight(1f), onClick = onPick)
@@ -83,30 +95,44 @@ fun Home(vm: EditorViewModel, onCamera: () -> Unit, onPick: () -> Unit, onTheme:
 
 @Composable private fun Head(t: String) = Text(t, Modifier.padding(start = 20.dp, top = 20.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-/** The chosen document as a dimensioned drawing: what will come out, with the office's own numbers on it. */
+/** The chosen document on the cutting mat, as large as the printed photo will be whenever the screen has room. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun Sheet(d: DocSpec) {
-    val c = MaterialTheme.colorScheme
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-        Text(d.title.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.headlineMedium)
-        Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.size(124.dp, 150.dp)) {
-                val h = minOf(size.height, size.width / d.aspect); docFigure(d, Offset(0f, (size.height - h) / 2), h, Color(d.background), Color(0xFF9AA7BF), c.outline)
-            }
-            Column(Modifier.padding(start = 20.dp), Arrangement.spacedBy(9.dp)) {
-                Fact("Photo", d.size); Fact("Head", "${com.aps.passportphoto.core.mm(d.headMin)} to ${com.aps.passportphoto.core.mm(d.headMax)} mm"); Fact("Background", d.backgroundName)
-                d.online?.let { Fact("Online", "${it.w} × ${it.h} px" + if (it.maxKb in 1..999) ", up to ${it.maxKb} KB" else "") }
+private fun Sheet(d: DocSpec, bar: @Composable () -> Unit) {
+    val c = MaterialTheme.colorScheme; val life = screenPerMm(); val density = androidx.compose.ui.platform.LocalDensity.current
+    val tall = with(density) { 330.dp.toPx() }
+    val left = 56.dp; val perMm = minOf(life, tall / d.h); val w = with(density) { (d.w * perMm).toDp() }; val h = with(density) { (d.h * perMm).toDp() }
+    var top by remember { mutableStateOf(0f) }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().mat { Lies(Offset(left.toPx(), top), androidx.compose.ui.geometry.Size(d.w * perMm, d.h * perMm), perMm) }) {
+        val beside = maxWidth - left - w - 36.dp >= 96.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale
+        Column(Modifier.statusBarsPadding()) {
+            bar()
+            Text(d.title.replaceFirstChar { it.uppercase() }, Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.headlineMedium)
+            Text(if (perMm >= life * .985f) "Shown at the size it will print" else "Shown at ${(perMm / life * 100).toInt()}% of the size it will print", Modifier.padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 16.dp), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+            Row(Modifier.padding(start = left, bottom = 34.dp)) {
+                Canvas(Modifier.size(w, h).onGloballyPositioned { p -> top = p.parentLayoutCoordinates?.parentLayoutCoordinates?.parentLayoutCoordinates?.localPositionOf(p, Offset.Zero)?.y ?: 0f }.shadow(5.dp).semantics { contentDescription = "Example photo, ${d.size}" }) { docFigure(d, Offset.Zero, size.height, Color(d.background), Color(0xFF9AA7BF), c.outline) }
+                if (beside) Column(Modifier.weight(1f).padding(start = 16.dp, end = 20.dp)) { Facts(d) }
             }
         }
-        d.note?.let { Text(it, Modifier.padding(bottom = 16.dp), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant) }
+    }
+    Column(Modifier.padding(horizontal = 20.dp)) {
+        if (!beside(d, perMm, density, left)) androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Facts(d) }
+        d.note?.let { Text(it, Modifier.padding(top = 14.dp), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant) }
+        Spacer(Modifier.height(16.dp))
     }
 }
-@Composable private fun Fact(k: String, v: String) = Column { Text(k, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(v, style = MaterialTheme.typography.titleSmall) }
+@Composable private fun beside(d: DocSpec, perMm: Float, density: androidx.compose.ui.unit.Density, left: androidx.compose.ui.unit.Dp) =
+    androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - left - with(density) { (d.w * perMm).toDp() } - 36.dp >= 96.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale
+@Composable private fun Facts(d: DocSpec) {
+    Fact("Photo", d.size); Fact("Head", "${com.aps.passportphoto.core.mm(d.headMin)} to ${com.aps.passportphoto.core.mm(d.headMax)} mm"); Fact("Background", d.backgroundName)
+    d.online?.let { Fact("Online", "${it.w} × ${it.h} px" + if (it.maxKb in 1..999) ", up to ${it.maxKb} KB" else "") }
+}
+@Composable private fun Fact(k: String, v: String) = Column(Modifier.padding(bottom = 8.dp)) { Text(k, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(v, style = MaterialTheme.typography.titleSmall) }
 
 @Composable
 fun SearchBox(q: String, onChange: (String) -> Unit) {
     val c = MaterialTheme.colorScheme
-    Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth().heightIn(min = 50.dp).clip(RoundedCornerShape(14.dp)).background(c.surface).border(1.dp, c.outline, RoundedCornerShape(14.dp)).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth().heightIn(min = 50.dp).clip(RoundedCornerShape(6.dp)).background(c.surface).border(1.dp, c.outline, RoundedCornerShape(6.dp)).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Ic.search, size = 20.dp, tint = c.onSurfaceVariant); Spacer(Modifier.width(10.dp))
         BasicTextField(q, onChange, Modifier.weight(1f), singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = c.onSurface), cursorBrush = SolidColor(c.primary)) { f -> Box { if (q.isEmpty()) Text("Search country or size", style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant); f() } }
         if (q.isNotEmpty()) IconBtn(Ic.close, "Clear search") { onChange("") }
