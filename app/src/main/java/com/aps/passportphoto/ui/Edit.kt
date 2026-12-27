@@ -91,9 +91,13 @@ fun Editor(vm: EditorViewModel, onBack: () -> Unit, onPick: () -> Unit, onCamera
 private fun Stage(vm: EditorViewModel, guides: Boolean, modifier: Modifier, onReport: () -> Unit) {
     val c = MaterialTheme.colorScheme; val img = vm.preview?.asImageBitmap(); val d = vm.doc
     var peek by remember { mutableStateOf(false) }
-    BoxWithConstraints(modifier.padding(20.dp, 16.dp, 20.dp, 12.dp)) {
-        val room = maxHeight - 52.dp; val h = minOf(room, maxWidth / d.aspect); val w = h * d.aspect
-        Canvas(Modifier.align(Alignment.TopCenter).padding(top = (room - h) / 2).size(w, h).shadow(10.dp).background(Color.White).semantics { contentDescription = "Your photo. Drag to move, pinch to resize." }
+    // the photo lies on the mat, with room for the rule on its left and below it
+    BoxWithConstraints(modifier.mat {
+        val room = size.height - 28.dp.toPx() - 78.dp.toPx(); val h = minOf(room, (size.width - 88.dp.toPx()) / d.aspect); val w = h * d.aspect
+        Lies(Offset((size.width - w) / 2, 16.dp.toPx() + (room - h) / 2), androidx.compose.ui.geometry.Size(w, h), h / d.h)
+    }.padding(44.dp, 16.dp, 44.dp, 12.dp)) {
+        val room = maxHeight - 78.dp; val h = minOf(room, maxWidth / d.aspect); val w = h * d.aspect
+        Canvas(Modifier.align(Alignment.TopCenter).padding(top = (room - h) / 2).size(w, h).shadow(5.dp).background(Color.White).semantics { contentDescription = "Your photo. Drag to move, pinch to resize." }
             .pointerInput(d.id) {
                 awaitEachGesture {
                     val first = awaitFirstDown(); var moved = false; var travel = Offset.Zero
@@ -120,7 +124,7 @@ private fun Stage(vm: EditorViewModel, guides: Boolean, modifier: Modifier, onRe
             }
         }
         val bad = vm.checks.count { it.mark == Mark.BAD }; val warn = vm.checks.count { it.mark == Mark.WARN }
-        if (vm.checks.isNotEmpty()) Surface(onReport, Modifier.align(Alignment.BottomCenter).height(42.dp), shape = RoundedCornerShape(21.dp), color = c.surface, border = BorderStroke(1.dp, c.outline)) {
+        if (vm.checks.isNotEmpty()) Surface(onReport, Modifier.align(Alignment.BottomCenter).height(42.dp), shape = RoundedCornerShape(6.dp), color = c.surface, border = BorderStroke(1.dp, c.outline)) {
             val m = if (bad > 0) Mark.BAD else if (warn > 0) Mark.WARN else Mark.GOOD
             Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Icon(if (m == Mark.GOOD) Ic.check else Ic.warn, size = 18.dp, tint = tone(m))

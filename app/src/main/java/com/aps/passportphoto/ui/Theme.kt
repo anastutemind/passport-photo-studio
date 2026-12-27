@@ -15,7 +15,7 @@ import com.aps.passportphoto.R
 val PublicSans = FontFamily(Font(R.font.publicsans_regular, FontWeight.Normal), Font(R.font.publicsans_medium, FontWeight.Medium), Font(R.font.publicsans_bold, FontWeight.Bold))
 
 /** Colours with a meaning the standard scheme has no place for. */
-class Extra(val good: Color, val warn: Color, val bad: Color, val table: Color, val line: Color, val quiet: Color)
+class Extra(val good: Color, val warn: Color, val bad: Color, val table: Color, val line: Color, val quiet: Color, val mat: Color = Color.Gray, val matLine: Color = Color.White)
 val LocalExtra = staticCompositionLocalOf { Extra(Color.Green, Color.Yellow, Color.Red, Color.Gray, Color.Gray, Color.Gray) }
 
 private val Light = lightColorScheme(surfaceBright = Color(0xFFFFFFFF), 
@@ -40,7 +40,7 @@ private val Type = Typography(
 
 @Composable
 fun StudioTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val e = if (dark) Extra(Color(0xFF6FD39B), Color(0xFFF2C063), Color(0xFFFF9A92), Color(0xFF0C1015), Color(0xFF272F3C), Color(0xFF7D879B))
-    else Extra(Color(0xFF17804A), Color(0xFF9A6200), Color(0xFFBE2C2C), Color(0xFFDDE2EA), Color(0xFFE4E8EF), Color(0xFF7A849A))
+    val e = if (dark) Extra(Color(0xFF6FD39B), Color(0xFFF2C063), Color(0xFFFF9A92), Color(0xFF0C1015), Color(0xFF272F3C), Color(0xFF7D879B), Color(0xFF17302F), Color(0xFF9FD6CB).copy(alpha = .20f))
+    else Extra(Color(0xFF17804A), Color(0xFF9A6200), Color(0xFFBE2C2C), Color(0xFFDDE2EA), Color(0xFFE4E8EF), Color(0xFF7A849A), Color(0xFFCFE0DC), Color.White.copy(alpha = .75f))
     CompositionLocalProvider(LocalExtra provides e) { MaterialTheme(if (dark) Dark else Light, typography = Type, content = content) }
 }
