@@ -27,8 +27,8 @@ android {
         applicationId = "com.aps.passportphoto"
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
-        versionName = "2.0.1"
+        versionCode = 7
+        versionName = "2.1.0"
         // Only ship arm64 native libs (ONNX Runtime) - covers essentially every phone on minSdk 29
         // and keeps the APK small instead of bundling x86/armeabi variants.
         ndk { abiFilters += listOf("arm64-v8a") }
