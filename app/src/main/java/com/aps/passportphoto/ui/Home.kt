@@ -52,7 +52,7 @@ fun DrawScope.docFigure(d: DocSpec, at: Offset, h: Float, paper: Color, person: 
 }
 
 @Composable
-fun Home(vm: EditorViewModel, onCamera: () -> Unit, onPick: () -> Unit, onTheme: () -> Unit) {
+fun Home(vm: EditorViewModel, onCamera: () -> Unit, onPick: () -> Unit) {
     val c = MaterialTheme.colorScheme; val x = LocalExtra.current
     var q by rememberSaveable { mutableStateOf("") }
     val found = remember(q) { if (q.isBlank()) emptyList() else Docs.search(q) }
@@ -65,7 +65,7 @@ fun Home(vm: EditorViewModel, onCamera: () -> Unit, onPick: () -> Unit, onTheme:
                 Sheet(vm.doc) {
                     Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Passport Photo Studio", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant)
-                        IconBtn(when (vm.theme) { 1 -> Ic.light; 2 -> Ic.dark; else -> Ic.phone }, "Theme", onClick = onTheme)
+                        ThemeBtn()
                     }
                 }
                 SearchBox(q) { q = it }
@@ -77,6 +77,11 @@ fun Home(vm: EditorViewModel, onCamera: () -> Unit, onPick: () -> Unit, onTheme:
                 item { Head("Most used") }; items(Docs.popular, { it.id }) { DocRow(it, it == vm.doc) { vm.pickDoc(it) } }
                 item { Head("More documents") }; items(rest, { it.id }) { DocRow(it, it == vm.doc) { vm.pickDoc(it) } }
                 item { Text("Rules change. Check the office's own page before you apply. Your photo stays on this phone.", Modifier.padding(20.dp), style = MaterialTheme.typography.bodySmall, color = x.quiet)
+                    Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        listOf("Same as phone", "Light", "Dark").forEachIndexed { i, n ->
+                            TextButton({ vm.pickTheme(i) }) { Text(n, color = if (vm.theme == i) c.primary else c.onSurfaceVariant, textDecoration = if (vm.theme == i) androidx.compose.ui.text.style.TextDecoration.Underline else null) }
+                        }
+                    }
                     val web = androidx.compose.ui.platform.LocalUriHandler.current
                     TextButton({ runCatching { web.openUri("https://anastutemind.github.io/passport-photo-studio-privacy-policy.html") } }, Modifier.padding(start = 8.dp, bottom = 16.dp)) { Text("Privacy policy") } }
             }

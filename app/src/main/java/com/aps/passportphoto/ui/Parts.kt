@@ -52,6 +52,15 @@ object Ic {
 
 @Composable fun Icon(i: ImageVector, label: String? = null, size: Dp = 24.dp, tint: Color = LocalContentColor.current) = androidx.compose.material3.Icon(i, label, Modifier.size(size), tint)
 
+/** Changes between light and dark; set once at the top of the app. */
+val LocalFlip = androidx.compose.runtime.staticCompositionLocalOf<(Boolean) -> Unit> { {} }
+
+@Composable
+fun ThemeBtn() {
+    val dark = MaterialTheme.colorScheme.background.let { it.red + it.green + it.blue } < 1f; val flip = LocalFlip.current
+    IconBtn(if (dark) Ic.light else Ic.dark, if (dark) "Use the light theme" else "Use the dark theme") { flip(!dark) }
+}
+
 @Composable
 fun IconBtn(i: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) =
     Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled, role = Role.Button, onClick = onClick).alpha(if (enabled) 1f else .3f), Alignment.Center) { Icon(i, label) }

@@ -50,7 +50,10 @@ fun Editor(vm: EditorViewModel, onBack: () -> Unit, onPick: () -> Unit, onCamera
             IconBtn(Ic.undo, "Undo", vm.canUndo) { vm.undo() }; IconBtn(Ic.redo, "Redo", vm.canRedo) { vm.redo() }
             Surface({ vm.screen = Screen.SAVE }, Modifier.padding(horizontal = 6.dp).height(42.dp), vm.source != null && vm.busy == null, RoundedCornerShape(6.dp), c.primary, c.onPrimary) { Box(Modifier.padding(horizontal = 18.dp), Alignment.Center) { Text("Done", style = MaterialTheme.typography.labelLarge) } }
         }
-        Stage(vm, tool == Tool.MOVE, Modifier.weight(1f).fillMaxWidth()) { report = true }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            Stage(vm, tool == Tool.MOVE, Modifier.fillMaxSize()) { report = true }
+            Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { ThemeBtn() }
+        }
         Column(Modifier.background(c.surface).navigationBarsPadding()) {
             Column(Modifier.fillMaxWidth().height(218.dp).verticalScroll(rememberScrollState(), true).padding(18.dp, 14.dp), Arrangement.spacedBy(10.dp)) {
                 when (tool) { Tool.MOVE -> MovePanel(vm); Tool.BACK -> BackPanel(vm); Tool.LIGHT -> LightPanel(vm); Tool.RETOUCH -> RetouchPanel(vm); Tool.WEAR -> WearPanel(vm); Tool.TEXT -> TextPanel(vm) }

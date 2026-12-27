@@ -27,7 +27,7 @@ import com.aps.passportphoto.core.*
 
 @Composable
 private fun Bar(title: String, onBack: () -> Unit, end: @Composable RowScope.() -> Unit = {}) = Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).statusBarsPadding().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-    IconBtn(Ic.back, "Back", onClick = onBack); Text(title, Modifier.weight(1f).padding(start = 4.dp), style = MaterialTheme.typography.titleMedium); end()
+    IconBtn(Ic.back, "Back", onClick = onBack); Text(title, Modifier.weight(1f).padding(start = 4.dp), style = MaterialTheme.typography.titleMedium); end(); ThemeBtn()
 }
 
 @Composable

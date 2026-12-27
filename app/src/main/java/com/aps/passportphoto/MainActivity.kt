@@ -35,7 +35,7 @@ class MainActivity : ComponentActivity() {
                 val bar = if (dark) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, clear)
                 enableEdgeToEdge(bar, bar)
             }
-            StudioTheme(dark) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { App(vm) } }
+            StudioTheme(dark) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { androidx.compose.runtime.CompositionLocalProvider(com.aps.passportphoto.ui.LocalFlip provides { d -> vm.pickTheme(if (d) 2 else 1) }) { App(vm) } } }
         }
     }
 }
@@ -54,7 +54,7 @@ private fun App(vm: EditorViewModel) {
     BackHandler(vm.screen != Screen.HOME) { when (vm.screen) { Screen.TOUCH -> vm.closeTouch(true); Screen.SAVE -> vm.screen = Screen.EDIT; else -> if (vm.canUndo) leave = true else vm.home() } }
     Box(Modifier.fillMaxSize()) {
         when (vm.screen) {
-            Screen.HOME -> Home(vm, onCamera, onPick) { vm.pickTheme((vm.theme + 1) % 3); vm.message = listOf("Theme follows the phone", "Light theme", "Dark theme")[vm.theme] }
+            Screen.HOME -> Home(vm, onCamera, onPick)
             Screen.EDIT -> Editor(vm, { if (vm.canUndo) leave = true else vm.home() }, onPick, onCamera)
             Screen.TOUCH -> TouchScreen(vm)
             Screen.SAVE -> SaveScreen(vm)
