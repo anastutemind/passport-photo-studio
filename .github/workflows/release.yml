@@ -1,0 +1,130 @@
+name: Release to Google Play
+
+# Started by hand only. The app is tested and built in a job that has no key. The key is then
+# used in a separate job that runs none of the app's own build code.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: check = build and sign only, nothing uploaded. promote = move the version now on Play to another track.
+        type: choice
+        options: [check, upload, promote]
+        default: check
+      track:
+        description: Where it goes (alpha = closed testing, beta = open testing)
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
+      release_notes:
+        description: What's new, 500 characters at most
+        type: string
+        required: false
+      draft:
+        description: Save as a draft in Play Console, so nobody gets it yet
+        type: boolean
+        default: false
+      replace_review:
+        description: If Google is still reviewing an earlier change, cancel that review and send this
+        type: boolean
+        default: false
+
+run-name: Passport Photo Studio, ${{ inputs.action }}${{ inputs.action != 'check' && format(' to {0}', inputs.track) || '' }}
+
+permissions: {}
+
+concurrency:
+  group: play-release
+  cancel-in-progress: false
+
+jobs:
+  start:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Allow the main branch only
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Releases are made from main only."
+          exit 1
+
+  build:
+    needs: start
+    if: inputs.action != 'promote'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build.yml
+
+  release:
+    needs: [start, build]
+    if: >-
+      !cancelled() && needs.start.result == 'success' &&
+      (needs.build.result == 'success' || (inputs.action == 'promote' && needs.build.result == 'skipped'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # The key lives in this environment, which GitHub opens to the main branch only.
+    environment: play-store
+    permissions:
+      contents: read
+      id-token: write # short-lived sign-in to Google, instead of a stored Google key
+    env:
+      GRADLE_FILE: app/build.gradle.kts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the version
+        id: version
+        run: |
+          code=$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+)[[:space:]]*$/\1/p' "$GRADLE_FILE")
+          [[ "$code" =~ ^[0-9]+$ ]] || { echo "::error::No single versionCode found in $GRADLE_FILE"; exit 1; }
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Get the bundle
+        if: inputs.action != 'promote'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bundle-to-sign
+          path: ${{ runner.temp }}/bundle
+
+      - name: Sign the bundle
+        if: inputs.action != 'promote'
+        env:
+          BUILT_SHA256: ${{ needs.build.outputs.sha256 }}
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ vars.UPLOAD_KEY_ALIAS }}
+          UPLOAD_CERT_SHA256: ${{ vars.UPLOAD_CERT_SHA256 }}
+        run: |
+          echo "$BUILT_SHA256  $RUNNER_TEMP/bundle/app-release.aab" | sha256sum --check --quiet
+          .github/scripts/sign_bundle.sh "$RUNNER_TEMP/bundle/app-release.aab"
+
+      - name: Say if the Google side is not set up yet
+        if: inputs.action == 'check' && vars.PLAY_SERVICE_ACCOUNT == ''
+        run: echo "Signing works. Google Play access is not set up yet, so it was not tried." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Sign in to Google
+        id: google
+        if: inputs.action != 'check' || vars.PLAY_SERVICE_ACCOUNT != ''
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+          export_environment_variables: false
+
+      - name: Talk to Google Play
+        if: inputs.action != 'check' || vars.PLAY_SERVICE_ACCOUNT != ''
+        env:
+          PLAY_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          PACKAGE: com.aps.passportphoto
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          ACTION: ${{ inputs.action }}
+          TRACK: ${{ inputs.track }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+          DRAFT: ${{ inputs.draft }}
+          REPLACE_REVIEW: ${{ inputs.replace_review }}
+        run: BUNDLE="$RUNNER_TEMP/bundle/app-release.aab" python3 -I .github/scripts/play_upload.py
