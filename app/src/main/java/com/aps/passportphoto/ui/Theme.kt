@@ -22,13 +22,13 @@ private val Light = lightColorScheme(surfaceBright = Color(0xFFFFFFFF),
     primary = Color(0xFF1F4FD8), onPrimary = Color.White, primaryContainer = Color(0xFFE1E9FF), onPrimaryContainer = Color(0xFF12308A),
     background = Color(0xFFF4F6F8), onBackground = Color(0xFF111A2C), surface = Color.White, onSurface = Color(0xFF111A2C),
     surfaceVariant = Color(0xFFECEFF4), onSurfaceVariant = Color(0xFF566079), outline = Color(0xFFD5DAE4), outlineVariant = Color(0xFFE4E8EF),
-    surfaceContainer = Color.White, surfaceContainerLow = Color.White, surfaceContainerHigh = Color(0xFFF0F2F6), error = Color(0xFFBE2C2C), inverseSurface = Color(0xFF1B2436), inverseOnSurface = Color(0xFFF1F4FA),
+    surfaceContainer = Color.White, surfaceContainerLow = Color.White, surfaceContainerHigh = Color(0xFFF0F2F6), error = Color(0xFFBE2C2C), inversePrimary = Color(0xFF9DB6F5), inverseSurface = Color(0xFF1B2436), inverseOnSurface = Color(0xFFF1F4FA),
 )
 private val Dark = darkColorScheme(surfaceBright = Color(0xFF3A4453), 
     primary = Color(0xFF9DB6F5), onPrimary = Color(0xFF0A1C52), primaryContainer = Color(0xFF223469), onPrimaryContainer = Color(0xFFDCE5FF),
     background = Color(0xFF13181F), onBackground = Color(0xFFE9ECF3), surface = Color(0xFF1B212A), onSurface = Color(0xFFE9ECF3),
     surfaceVariant = Color(0xFF232A36), onSurfaceVariant = Color(0xFFA3ADC0), outline = Color(0xFF353E4D), outlineVariant = Color(0xFF272F3C),
-    surfaceContainer = Color(0xFF1B212A), surfaceContainerLow = Color(0xFF1B212A), surfaceContainerHigh = Color(0xFF202733), error = Color(0xFFFF9A92), inverseSurface = Color(0xFFE6EBF5), inverseOnSurface = Color(0xFF161E2E),
+    surfaceContainer = Color(0xFF1B212A), surfaceContainerLow = Color(0xFF1B212A), surfaceContainerHigh = Color(0xFF202733), error = Color(0xFFFF9A92), inversePrimary = Color(0xFF1F4FD8), inverseSurface = Color(0xFFE6EBF5), inverseOnSurface = Color(0xFF161E2E),
 )
 private fun s(size: Int, line: Int, w: FontWeight, track: Double = 0.0) = TextStyle(fontFamily = PublicSans, fontFeatureSettings = "tnum", fontSize = size.sp, lineHeight = line.sp, fontWeight = w, letterSpacing = track.sp)
 private val Type = Typography(

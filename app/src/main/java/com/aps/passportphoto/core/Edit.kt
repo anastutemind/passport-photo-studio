@@ -2,8 +2,8 @@ package com.aps.passportphoto.core
 
 
 /** Small move and resize of one makeup item, in face widths. */
-data class Nudge(val x: Float = 0f, val y: Float = 0f, val w: Float = 1f, val h: Float = 1f)
-data class CaptionLine(val on: Boolean, val text: String)
+data class Nudge(val x: Float = 0f, val y: Float = 0f, val w: Float = 1f, val h: Float = 1f) : java.io.Serializable
+data class CaptionLine(val on: Boolean, val text: String) : java.io.Serializable
 
 /**
  * Everything the user has changed about the photo. Immutable, so drawing on a background thread
@@ -31,7 +31,7 @@ data class Edit(
     val captionBack: Int = WHITE, val captionInk: Int = BLACK, val captionFont: Int = 0,
     val captionBold: Boolean = false, val captionSize: Float = 1f, val captionBorder: Boolean = false,
     val lines: List<CaptionLine> = emptyList(),
-) {
+) : java.io.Serializable {
     val retouched get() = smooth > 0 || blemish > 0 || brighten > 0 || foundation > 0 || powder > 0 || lips > 0 ||
         liner > 0 || lashes > 0 || brows > 0 || blush > 0
     val makeup get() = foundation > 0 || powder > 0 || lips > 0 || liner > 0 || lashes > 0 || brows > 0 || blush > 0

@@ -8,7 +8,9 @@ A native Android app for producing print-ready passport / ID photos:
 - **Background removal** with a hand brush for the edges
 - Light, retouching, makeup, clothes, and a name or date strip, with undo and redo
 - **Print sheets** on 4 x 6 in, 5 x 7 in, A4, A5 and Letter as PDF or JPG, or printed at true size
-- **Files for online forms** at exact pixels and under a KB limit
+- **Files for online forms** at exact pixels, between the least and most KB the form allows
+- **Signature files**: a photo of a signature on paper becomes clean ink on white, at the size a form asks for
+- **Picks up where you left off** if Android closes the app in the background
 
 Photos never leave the phone. The face finder is built in. The background model (26 MB) is downloaded once, checked
 against a fixed SHA-256, and then works offline.

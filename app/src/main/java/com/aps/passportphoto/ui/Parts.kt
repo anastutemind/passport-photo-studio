@@ -1,7 +1,6 @@
 package com.aps.passportphoto.ui
 
 import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -18,7 +17,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -46,11 +44,21 @@ object Ic {
     val attire = of("attire", "M9 4L4 7v13h16V7l-5-3", "M9 4l3 4 3-4", "M12 8l-1.500 2.500L12 19l1.500-8.500z")
     val text = of("text", "M5 7V5h14v2M12 5v14M9.500 19h5"); val brush = of("brush", "M20 4c-5 2-8.500 5.500-10.500 9.500l2 2C15.500 13.500 18.500 9.500 20 4z", "M9 14.500c-2 0-3 1.200-3 3 0 1.200-.8 2-2 2.300 3 1 6.800.2 7.200-3")
     val share = of("share", "M12 15V4M8 7.500L12 4l4 3.500", "M6 12v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7"); val save = of("save", "M12 4v11M8 11.500l4 3.500 4-3.500", "M5 19.500h14")
+    val sign = of("sign", "M3.500 16.500c3-1 6.500-6 6.500-9.500 0-1.800-2-1.800-2.500.5-.8 3.500 0 8 2 8 1.800 0 2-3 3.500-3 1.200 0 .8 2.500 2.200 2.500 1.300 0 1.500-1.500 2.800-1.500 1 0 1.300 1 2.500 1", "M4 20h16")
     val print = of("print", "M7 9V4h10v5M7 17H4.500V10a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v7H17", "M7 14h10v6H7z"); val dark = of("dark", "M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z")
     val phone = of("phone", "M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z", "M11 18h2"); val minus = of("minus", "M6 12h12"); val plus = of("plus", "M6 12h12M12 6v12")
 }
 
 @Composable fun Icon(i: ImageVector, label: String? = null, size: Dp = 24.dp, tint: Color = LocalContentColor.current) = androidx.compose.material3.Icon(i, label, Modifier.size(size), tint)
+
+/** Changes between light and dark; set once at the top of the app. */
+val LocalFlip = androidx.compose.runtime.staticCompositionLocalOf<(Boolean) -> Unit> { {} }
+
+@Composable
+fun ThemeBtn() {
+    val dark = MaterialTheme.colorScheme.background.let { it.red + it.green + it.blue } < 1f; val flip = LocalFlip.current
+    IconBtn(if (dark) Ic.light else Ic.dark, if (dark) "Use the light theme" else "Use the dark theme") { flip(!dark) }
+}
 
 @Composable
 fun IconBtn(i: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) =
@@ -129,6 +137,3 @@ fun Toggle(label: String, on: Boolean, onChange: (Boolean) -> Unit) = Row(Modifi
     Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
     Switch(on, null, colors = SwitchDefaults.colors(uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant, uncheckedBorderColor = MaterialTheme.colorScheme.outline, uncheckedThumbColor = LocalExtra.current.quiet))
 }
-
-/** Stops taps from reaching what is underneath. */
-fun Modifier.swallow() = pointerInput(Unit) { detectTapGestures { } }

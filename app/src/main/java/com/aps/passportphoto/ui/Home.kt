@@ -52,7 +52,7 @@ fun DrawScope.docFigure(d: DocSpec, at: Offset, h: Float, paper: Color, person: 
 }
 
 @Composable
-fun Home(vm: EditorViewModel, onCamera: () -> Unit, onPick: () -> Unit, onTheme: () -> Unit) {
+fun Home(vm: EditorViewModel, onCamera: () -> Unit, onPick: () -> Unit) {
     val c = MaterialTheme.colorScheme; val x = LocalExtra.current
     var q by rememberSaveable { mutableStateOf("") }
     val found = remember(q) { if (q.isBlank()) emptyList() else Docs.search(q) }
@@ -65,7 +65,7 @@ fun Home(vm: EditorViewModel, onCamera: () -> Unit, onPick: () -> Unit, onTheme:
                 Sheet(vm.doc) {
                     Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Passport Photo Studio", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant)
-                        IconBtn(when (vm.theme) { 1 -> Ic.light; 2 -> Ic.dark; else -> Ic.phone }, "Theme", onClick = onTheme)
+                        ThemeBtn()
                     }
                 }
                 SearchBox(q) { q = it }
@@ -75,8 +75,14 @@ fun Home(vm: EditorViewModel, onCamera: () -> Unit, onPick: () -> Unit, onTheme:
                 items(found, { it.id }) { DocRow(it, it == vm.doc) { vm.pickDoc(it) } }
             } else {
                 item { Head("Most used") }; items(Docs.popular, { it.id }) { DocRow(it, it == vm.doc) { vm.pickDoc(it) } }
+                item { Head("For online forms"); SignRow { vm.openSign() } }
                 item { Head("More documents") }; items(rest, { it.id }) { DocRow(it, it == vm.doc) { vm.pickDoc(it) } }
                 item { Text("Rules change. Check the office's own page before you apply. Your photo stays on this phone.", Modifier.padding(20.dp), style = MaterialTheme.typography.bodySmall, color = x.quiet)
+                    Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        listOf("Same as phone", "Light", "Dark").forEachIndexed { i, n ->
+                            TextButton({ vm.pickTheme(i) }) { Text(n, color = if (vm.theme == i) c.primary else c.onSurfaceVariant, textDecoration = if (vm.theme == i) androidx.compose.ui.text.style.TextDecoration.Underline else null) }
+                        }
+                    }
                     val web = androidx.compose.ui.platform.LocalUriHandler.current
                     TextButton({ runCatching { web.openUri("https://anastutemind.github.io/passport-photo-studio-privacy-policy.html") } }, Modifier.padding(start = 8.dp, bottom = 16.dp)) { Text("Privacy policy") } }
             }
@@ -125,7 +131,7 @@ private fun Sheet(d: DocSpec, bar: @Composable () -> Unit) {
     androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - left - with(density) { (d.w * perMm).toDp() } - 36.dp >= 96.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale
 @Composable private fun Facts(d: DocSpec) {
     Fact("Photo", d.size); Fact("Head", "${com.aps.passportphoto.core.mm(d.headMin)} to ${com.aps.passportphoto.core.mm(d.headMax)} mm"); Fact("Background", d.backgroundName)
-    d.online?.let { Fact("Online", "${it.w} × ${it.h} px" + if (it.maxKb in 1..999) ", up to ${it.maxKb} KB" else "") }
+    d.online?.let { Fact("Online", "${it.w} × ${it.h} px" + if (it.maxKb in 1..999) (if (it.minKb > 0) ", ${it.minKb} to ${it.maxKb} KB" else ", up to ${it.maxKb} KB") else "") }
 }
 @Composable private fun Fact(k: String, v: String) = Column(Modifier.padding(bottom = 8.dp)) { Text(k, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(v, style = MaterialTheme.typography.titleSmall) }
 
@@ -136,6 +142,17 @@ fun SearchBox(q: String, onChange: (String) -> Unit) {
         Icon(Ic.search, size = 20.dp, tint = c.onSurfaceVariant); Spacer(Modifier.width(10.dp))
         BasicTextField(q, onChange, Modifier.weight(1f), singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = c.onSurface), cursorBrush = SolidColor(c.primary)) { f -> Box { if (q.isEmpty()) Text("Search country or size", style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant); f() } }
         if (q.isNotEmpty()) IconBtn(Ic.close, "Clear search") { onChange("") }
+    }
+}
+
+/** A signature is asked for next to the photo by most exam and bank forms. */
+@Composable
+private fun SignRow(onClick: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 20.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(42.dp, 46.dp), Alignment.Center) { Box(Modifier.size(42.dp, 26.dp).background(Color.White).border(1.dp, c.outline), Alignment.Center) { Icon(Ic.sign, size = 22.dp, tint = Color(0xFF33405A)) } }
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) { Text("Signature", style = MaterialTheme.typography.titleSmall); Text("White paper, exact size", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant) }
+        Icon(Ic.next, size = 20.dp, tint = c.onSurfaceVariant)
     }
 }
 

@@ -50,7 +50,10 @@ fun Editor(vm: EditorViewModel, onBack: () -> Unit, onPick: () -> Unit, onCamera
             IconBtn(Ic.undo, "Undo", vm.canUndo) { vm.undo() }; IconBtn(Ic.redo, "Redo", vm.canRedo) { vm.redo() }
             Surface({ vm.screen = Screen.SAVE }, Modifier.padding(horizontal = 6.dp).height(42.dp), vm.source != null && vm.busy == null, RoundedCornerShape(6.dp), c.primary, c.onPrimary) { Box(Modifier.padding(horizontal = 18.dp), Alignment.Center) { Text("Done", style = MaterialTheme.typography.labelLarge) } }
         }
-        Stage(vm, tool == Tool.MOVE, Modifier.weight(1f).fillMaxWidth()) { report = true }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            Stage(vm, tool == Tool.MOVE, Modifier.fillMaxSize()) { report = true }
+            Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { ThemeBtn() }
+        }
         Column(Modifier.background(c.surface).navigationBarsPadding()) {
             Column(Modifier.fillMaxWidth().height(218.dp).verticalScroll(rememberScrollState(), true).padding(18.dp, 14.dp), Arrangement.spacedBy(10.dp)) {
                 when (tool) { Tool.MOVE -> MovePanel(vm); Tool.BACK -> BackPanel(vm); Tool.LIGHT -> LightPanel(vm); Tool.RETOUCH -> RetouchPanel(vm); Tool.WEAR -> WearPanel(vm); Tool.TEXT -> TextPanel(vm) }
@@ -226,7 +229,7 @@ private fun WearPanel(vm: EditorViewModel) {
 @Composable
 private fun TextPanel(vm: EditorViewModel) {
     val e = vm.edit; val hints = listOf("Name", "Date of birth", "Photo date")
-    Toggle("Name or date strip", e.caption) { on -> vm.change(null) { it.copy(caption = on) }; if (vm.source?.face != null) vm.fit() }
+    Toggle("Name or date strip", e.caption) { vm.setCaption(it) }
     if (!e.caption) { Text("Some Indian exam forms ask for the name and photo date printed under the face.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); return }
     Caution(vm, "Printed text")
     e.lines.forEachIndexed { i, l -> OutlinedTextField(l.text, { t -> vm.change("line$i") { x -> x.copy(lines = x.lines.mapIndexed { k, o -> if (k == i) CaptionLine(t.isNotBlank(), t) else o }) } }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(hints[i]) }, shape = RoundedCornerShape(6.dp)) }
