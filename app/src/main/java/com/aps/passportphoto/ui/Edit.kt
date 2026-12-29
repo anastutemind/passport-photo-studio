@@ -229,7 +229,7 @@ private fun WearPanel(vm: EditorViewModel) {
 @Composable
 private fun TextPanel(vm: EditorViewModel) {
     val e = vm.edit; val hints = listOf("Name", "Date of birth", "Photo date")
-    Toggle("Name or date strip", e.caption) { on -> vm.change(null) { it.copy(caption = on) }; if (vm.source?.face != null) vm.fit() }
+    Toggle("Name or date strip", e.caption) { vm.setCaption(it) }
     if (!e.caption) { Text("Some Indian exam forms ask for the name and photo date printed under the face.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); return }
     Caution(vm, "Printed text")
     e.lines.forEachIndexed { i, l -> OutlinedTextField(l.text, { t -> vm.change("line$i") { x -> x.copy(lines = x.lines.mapIndexed { k, o -> if (k == i) CaptionLine(t.isNotBlank(), t) else o }) } }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(hints[i]) }, shape = RoundedCornerShape(6.dp)) }

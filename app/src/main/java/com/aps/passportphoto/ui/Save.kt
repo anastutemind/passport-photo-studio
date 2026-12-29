@@ -3,8 +3,6 @@ package com.aps.passportphoto.ui
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -19,14 +17,13 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.aps.passportphoto.*
 import com.aps.passportphoto.Brush
 import com.aps.passportphoto.core.*
 
 @Composable
-private fun Bar(title: String, onBack: () -> Unit, end: @Composable RowScope.() -> Unit = {}) = Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).statusBarsPadding().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun Bar(title: String, onBack: () -> Unit, end: @Composable RowScope.() -> Unit = {}) = Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).statusBarsPadding().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
     IconBtn(Ic.back, "Back", onClick = onBack); Text(title, Modifier.weight(1f).padding(start = 4.dp), style = MaterialTheme.typography.titleMedium); end(); ThemeBtn()
 }
 
@@ -34,9 +31,10 @@ private fun Bar(title: String, onBack: () -> Unit, end: @Composable RowScope.() 
 fun SaveScreen(vm: EditorViewModel) {
     val c = MaterialTheme.colorScheme; val ctx = LocalContext.current; val d = vm.doc; var tab by rememberSaveable { mutableStateOf(0) }
     val o = vm.sheet; val plan = vm.plan()
-    var pw by rememberSaveable(d.id) { mutableStateOf((d.online?.w ?: (d.w / 25.4f * 300).toInt()).toString()) }; var ph by rememberSaveable(d.id) { mutableStateOf((d.online?.h ?: (d.h / 25.4f * 300).toInt()).toString()) }; var kb by rememberSaveable(d.id) { mutableStateOf((d.online?.maxKb ?: 0).takeIf { it > 0 }?.toString() ?: "") }
-    val spec = OnlineSpec(pw.toIntOrNull()?.takeIf { it in 50..4000 } ?: 0, ph.toIntOrNull()?.takeIf { it in 50..4000 } ?: 0, 0, kb.toIntOrNull() ?: 0); val valid = spec.w > 0 && spec.h > 0
-    fun keep(label: String, make: suspend () -> Output) = vm.run(label) { val f = make(); val where = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Exporter.save(ctx, f) }; vm.message = "Saved to $where" }
+    // what the form asks for; a document without known limits starts from its print size
+    var typed by rememberSaveable(d.id) { mutableStateOf((d.online ?: OnlineSpec((d.w / 25.4f * 300).toInt(), (d.h / 25.4f * 300).toInt())).typed()) }
+    val spec = OnlineSpec.typed(typed); val file = if (tab == 1) finished(spec, vm.edit, vm.source, d) { vm.online(spec) } else null
+    fun keep(label: String, make: suspend () -> Output) = vm.run(label) { val f = make(); val at = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Exporter.save(ctx, f) }; vm.say("Saved to ${at.where}", at) }
     fun send(make: suspend () -> Output) = vm.run("Preparing") { val f = make(); Exporter.share(ctx, f) }
 
     Column(Modifier.fillMaxSize().background(c.background)) {
@@ -44,10 +42,10 @@ fun SaveScreen(vm: EditorViewModel) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(18.dp, 14.dp), Arrangement.spacedBy(16.dp)) {
             Segments(listOf("Print", "Online form"), tab) { tab = it }
             if (tab == 0) {
-                Box(Modifier.fillMaxWidth().height(312.dp).mat { plan?.let { p -> val pad = 20.dp.toPx(); val rule = 14.dp.toPx(); val k = minOf((size.width - (pad + rule) * 2) / p.w, (size.height - pad * 2 - rule * 1.5f) / p.h)
+                Box(Modifier.fillMaxWidth().height(312.dp).mat { plan?.let { p -> val pad = 20.dp.toPx(); val rule = 18.dp.toPx(); val k = minOf((size.width - (pad + rule) * 2) / p.w, (size.height - pad * 2 - rule * 1.5f) / p.h)
                     Lies(Offset((size.width - p.w * k) / 2, pad / 2 + (size.height - pad - rule * 1.5f - p.h * k) / 2), androidx.compose.ui.geometry.Size(p.w * k, p.h * k), k) } }, Alignment.TopStart) {
-                    if (plan != null) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) { val k = minOf((maxWidth - 68.dp) / plan.w, (maxHeight - 61.dp) / plan.h); val pw2 = k * plan.w; val ph2 = k * plan.h
-                        Canvas(Modifier.padding(start = (maxWidth - pw2) / 2, top = 10.dp + (maxHeight - 41.dp - ph2) / 2).size(pw2, ph2).shadow(4.dp)) { vm.preview?.let { p -> drawIntoCanvas { Exporter.drawSheet(it.nativeCanvas, plan, p, d, size.width / plan.w, o.cutLines) } } } }
+                    if (plan != null) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) { val k = minOf((maxWidth - 76.dp) / plan.w, (maxHeight - 67.dp) / plan.h); val pw2 = k * plan.w; val ph2 = k * plan.h
+                        Canvas(Modifier.padding(start = (maxWidth - pw2) / 2, top = 10.dp + (maxHeight - 47.dp - ph2) / 2).size(pw2, ph2).shadow(4.dp)) { vm.preview?.let { p -> drawIntoCanvas { Exporter.drawSheet(it.nativeCanvas, plan, p, d, size.width / plan.w, o.cutLines) } } } }
                     else Text("This photo is larger than the paper. Choose a bigger paper.", Modifier.padding(20.dp), style = MaterialTheme.typography.bodyMedium)
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { Paper.all.forEach { p -> Chip(p.name, p == o.paper) { vm.updateSheet(o.copy(paper = p, copies = 0)) } } }
@@ -61,13 +59,13 @@ fun SaveScreen(vm: EditorViewModel) {
                 Toggle("Cutting lines", o.cutLines) { vm.updateSheet(o.copy(cutLines = it)) }
                 Text("Print at 100% or actual size. Turn off \"fit to page\", or the photos come out the wrong size.", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
             } else {
-                Box(Modifier.fillMaxWidth().height(230.dp).mat(rule = false) { Lies(Offset.Zero, size, size.width / 90f) }.padding(18.dp), Alignment.Center) { vm.preview?.let { Image(it.asImageBitmap(), "Your photo", Modifier.shadow(2.dp)) } }
+                FilePreview(file, "The photo as the form will get it", 230.dp)
                 Column { Text("File for uploading", style = MaterialTheme.typography.titleMedium); Text(if (d.online != null) "Filled in with common limits for this document. Change them if your form says otherwise." else "Enter what your form asks for.", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant) }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    @Composable fun num(label: String, v: String, f: (String) -> Unit) = OutlinedTextField(v, { f(it.filter(Char::isDigit).take(5)) }, Modifier.weight(1f), singleLine = true, label = { Text(label, maxLines = 1) }, shape = RoundedCornerShape(6.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    num("Width px", pw) { pw = it }; num("Height px", ph) { ph = it }; num("Max KB", kb) { kb = it }
-                }
-                if (valid && !vm.edit.cut && kotlin.math.abs(spec.w.toFloat() / spec.h - d.aspect) > .03f) Text("This shape is different from the photo, so empty strips may show at the sides. Use a plain background to avoid that.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.warn)
+                FormNumbers(typed) { typed = it }
+                if (vm.gaps(spec)) Text("The photo doesn't fill this shape. Zoom in a little, or use a plain background.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.warn)
+                HorizontalDivider(color = c.outlineVariant)
+                Column { Text("Signature", style = MaterialTheme.typography.titleMedium); Text("Many forms ask for one as a second file.", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant) }
+                BigButton("Make a signature file", Ic.sign, Modifier.fillMaxWidth(), false, vm.busy == null) { vm.openSign() }
                 HorizontalDivider(color = c.outlineVariant)
                 Column { Text("Full-quality photo", style = MaterialTheme.typography.titleMedium); Text("One photo at ${d.size}, for a print shop.", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant) }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BigButton("Save", Ic.save, Modifier.weight(1f), false, vm.busy == null) { keep("Saving") { vm.single() } }; BigButton("Share", Ic.share, Modifier.weight(1f), false, vm.busy == null) { send { vm.single() } } }
@@ -86,10 +84,10 @@ fun SaveScreen(vm: EditorViewModel) {
                     BigButton("Share", Ic.share, Modifier.weight(1f), false, ready && plan != null) { plan?.let { p -> send { vm.sheetPdf(p) } } }
                 }
             } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BigButton("Save for upload", Ic.save, Modifier.weight(1f), enabled = valid && vm.busy == null) {
-                    vm.run("Saving") { val (f, r) = vm.online(spec)
-                        if (!r.fits) vm.message = "That size can't fit in ${spec.maxKb} KB. Use fewer pixels." else { val where = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Exporter.save(ctx, f) }; vm.message = "Saved ${spec.w} × ${spec.h}, ${(f.bytes.size + 999) / 1000} KB, to $where" } } }
-                BigButton("Share", Ic.share, primary = false, enabled = valid && ready) { send { val (f, r) = vm.online(spec); if (!r.fits) error("limit"); f } }
+                val ok = ready && file?.fits == true && file.spec == spec
+                BigButton("Save for upload", Ic.save, Modifier.weight(1f), enabled = ok) {
+                    vm.run("Saving") { val (f, _) = vm.online(spec); val at = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Exporter.save(ctx, f) }; vm.say("Saved ${spec.w} × ${spec.h}, ${kb(f.bytes.size)} KB, to ${at.where}", at) } }
+                BigButton("Share", Ic.share, primary = false, enabled = ok) { send { vm.online(spec).first } }
             }
         }
     }

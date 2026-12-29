@@ -20,9 +20,9 @@ object Checks {
 
         val head = Fit.headMm(face, doc, e, imgW, imgH); val range = "${mm(doc.headMin)} to ${mm(doc.headMax)} mm"
         out += when {
-            head < doc.headMin - .5f -> Check(Mark.BAD, "Head is too small", "It's ${head.toInt()} mm tall and should be $range.", Fix.FIT)
-            head > doc.headMax + .5f -> Check(Mark.BAD, "Head is too large", "It's ${head.toInt()} mm tall and should be $range.", Fix.FIT)
-            else -> Check(Mark.GOOD, "Head size", "${head.toInt()} mm, inside $range.")
+            head < doc.headMin - .5f -> Check(Mark.BAD, "Head is too small", "It's ${tenth(head)} mm tall and should be $range.", Fix.FIT)
+            head > doc.headMax + .5f -> Check(Mark.BAD, "Head is too large", "It's ${tenth(head)} mm tall and should be $range.", Fix.FIT)
+            else -> Check(Mark.GOOD, "Head size", "${tenth(head)} mm, inside $range.")
         }
         val crown = Fit.map(face.crown, e, imgW, imgH, 1f * doc.w, doc.h); val chin = Fit.map(face.chin, e, imgW, imgH, doc.w, doc.h)
         val eyes = Fit.map(face.eyes, e, imgW, imgH, doc.w, doc.h)

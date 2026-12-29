@@ -18,15 +18,35 @@ object Jpeg {
         return jpg.copyOfRange(0, 2) + app0 + jpg.copyOfRange(2, jpg.size)
     }
 
-    /** The best quality whose size is at most [maxKb]. Some portals count 1000 bytes to a KB, so that is the limit used. */
+    /**
+     * The best quality whose size is at most [maxKb], filled up to [minKb] when the picture is too simple to reach it.
+     * Some portals count 1000 bytes to a KB and others 1024, so the stricter one is used at each end.
+     */
     fun within(maxKb: Int, minKb: Int, encode: (Int) -> ByteArray): Result {
+        val most = if (maxKb > 0) maxKb * 1000 else Int.MAX_VALUE; val least = (minKb * 1024).coerceAtMost(most)
+        fun done(b: ByteArray, q: Int) = Result(pad(b, least), q, b.size <= most)
         val top = encode(96)
-        if (maxKb <= 0 || top.size <= maxKb * 1000) {
-            if (minKb > 0 && top.size < minKb * 1024) { val b = encode(100); if (maxKb <= 0 || b.size <= maxKb * 1000) return Result(b, 100, b.size >= minKb * 1024) }
-            return Result(top, 96, minKb <= 0 || top.size >= minKb * 1024)
+        if (top.size <= most) {
+            if (top.size < least) { val b = encode(100); if (b.size <= most) return done(b, 100) }
+            return done(top, 96)
         }
         var lo = 20; var hi = 95; var best: Pair<Int, ByteArray>? = null
-        while (lo <= hi) { val q = (lo + hi) / 2; val b = encode(q); if (b.size <= maxKb * 1000) { best = q to b; lo = q + 1 } else hi = q - 1 }
-        return best?.let { Result(it.second, it.first, it.second.size >= minKb * 1024) } ?: Result(encode(20), 20, false)
+        while (lo <= hi) { val q = (lo + hi) / 2; val b = encode(q); if (b.size <= most) { best = q to b; lo = q + 1 } else hi = q - 1 }
+        return best?.let { done(it.second, it.first) } ?: Result(encode(20), 20, false)
+    }
+
+    /** Makes the file [size] bytes long with empty comments, which every reader skips. The picture is untouched. */
+    fun pad(jpg: ByteArray, size: Int): ByteArray {
+        var left = size - jpg.size
+        if (left <= 0 || jpg.size < 4 || jpg[0] != 0xFF.toByte() || jpg[1] != 0xD8.toByte()) return jpg
+        // comments go after the header block that says how large the picture prints
+        val at = if (jpg[2] == 0xFF.toByte() && jpg[3] == 0xE0.toByte() && jpg.size > 6) (4 + ((jpg[4].toInt() and 0xFF) shl 8) + (jpg[5].toInt() and 0xFF)).coerceAtMost(jpg.size) else 2
+        val fill = java.io.ByteArrayOutputStream()
+        while (left > 0) {
+            // a comment takes at least 4 bytes, so the last one is never left with fewer
+            var n = left.coerceIn(4, 65537); if (left - n in 1..3) n -= 4
+            val len = n - 2; fill.write(0xFF); fill.write(0xFE); fill.write(len shr 8); fill.write(len and 0xFF); repeat(n - 4) { fill.write(' '.code) }; left -= n
+        }
+        return jpg.copyOfRange(0, at) + fill.toByteArray() + jpg.copyOfRange(at, jpg.size)
     }
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The background model is larger than Google's whole backup allowance. It is fetched again when needed. -->
+<data-extraction-rules>
+    <cloud-backup><exclude domain="file" path="modnet.onnx" /></cloud-backup>
+    <device-transfer />
+</data-extraction-rules>

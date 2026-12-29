@@ -31,12 +31,16 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
+/** A file the user now has, and the folder it went to. */
+class Saved(val uri: Uri, val mime: String, val where: String)
+
 /** A file ready to be saved, shared or printed. */
 class Output(val name: String, val mime: String, val bytes: ByteArray)
 
 object Exporter {
     fun jpeg(b: Bitmap, quality: Int): ByteArray = ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
-    fun name(doc: DocSpec, kind: String, ext: String) = "${doc.title.replace(Regex("[^A-Za-z0-9]+"), "-").trim('-')}-$kind-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.$ext"
+    fun name(doc: DocSpec, kind: String, ext: String) = name("${doc.title.replace(Regex("[^A-Za-z0-9]+"), "-").trim('-')}-$kind", ext)
+    fun name(what: String, ext: String) = "$what-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.$ext"
 
     /** Draws the page with [perMm] units to a millimetre. Used for the preview, the JPG and the PDF alike, so all three match. */
     fun drawSheet(c: Canvas, s: Sheet, photo: Bitmap, doc: DocSpec, perMm: Float, cutLines: Boolean) {
@@ -55,8 +59,8 @@ object Exporter {
         return ByteArrayOutputStream().also { pdf.writeTo(it); pdf.close() }.toByteArray()
     }
 
-    /** Saves to Pictures or Downloads and returns the folder's name. */
-    fun save(ctx: Context, o: Output): String {
+    /** Saves to Pictures or Downloads. */
+    fun save(ctx: Context, o: Output): Saved {
         val pdf = o.mime == "application/pdf"; val r = ctx.contentResolver
         val table = if (pdf) MediaStore.Downloads.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         val top = if (pdf) Environment.DIRECTORY_DOWNLOADS else Environment.DIRECTORY_PICTURES
@@ -64,7 +68,7 @@ object Exporter {
         val u = r.insert(table, v) ?: error("no storage")
         try { r.openOutputStream(u)!!.use { it.write(o.bytes) } } catch (e: Exception) { r.delete(u, null, null); throw e }
         r.update(u, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
-        return "$top/PassportPhoto"
+        return Saved(u, o.mime, "$top/PassportPhoto")
     }
 
     private fun folder(ctx: Context) = File(ctx.cacheDir, "shared").apply { mkdirs() }
@@ -77,6 +81,11 @@ object Exporter {
         val f = File(folder(activity), o.name).apply { writeBytes(o.bytes) }; val u = uri(activity, f)
         activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(o.mime).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = android.content.ClipData.newRawUri(null, u) }, "Share"))
     }
+
+    /** Shows a saved file in the phone's own viewer. False when there is none for this kind of file. */
+    fun open(activity: Context, s: Saved): Boolean = try {
+        activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(s.uri, s.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); true
+    } catch (e: android.content.ActivityNotFoundException) { false }
 
     /** Prints the PDF itself, so photos come out in millimetres and are not stretched to the page. */
     fun print(activity: Context, o: Output, s: Sheet) {

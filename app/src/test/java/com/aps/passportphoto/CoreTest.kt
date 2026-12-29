@@ -108,4 +108,61 @@ class CoreTest {
         val dark = com.aps.passportphoto.core.OwnClothes.mask(IntArray(px.size) { if (px[it] == blue) 0xFF25201F.toInt() else px[it] }, w, h, 50f, 45f, 95f, face)
         for (y in 0..90) for (x in 0 until w) assertTrue("kept at $x,$y", dark[y * w + x] < .1f)
     }
+
+    // ---------------------------------------------------------------- online files
+    /** A tiny but real-shaped JPEG: start, header block, picture data, end. */
+    private fun jpg(size: Int) = Jpeg.withDpi(byteArrayOf(0xFF.toByte(), 0xD8.toByte()) + ByteArray(size - 22) { 7 } + byteArrayOf(0xFF.toByte(), 0xD9.toByte()), 300).also { assertEquals(size, it.size) }
+    @Test fun `a small file is filled up to the least size and the picture stays the same`() {
+        for (want in listOf(20 * 1024, 5001, 5002, 5003, 5004, 5005, 70_540, 140_000)) {
+            val a = jpg(5000); val b = Jpeg.pad(a, want); assertTrue("$want gave ${b.size}", b.size in want..want + 3)
+            // walk the blocks: header, then only comments, then the picture exactly as it was
+            var i = 2 + 18; assertEquals(a.take(20), b.take(20)); val extra = b.size - a.size
+            while (i < 20 + extra) { assertEquals(0xFF.toByte(), b[i]); assertEquals(0xFE.toByte(), b[i + 1]); i += 2 + ((b[i + 2].toInt() and 255) shl 8) + (b[i + 3].toInt() and 255) }
+            assertEquals(20 + extra, i); assertArrayEquals(a.copyOfRange(20, a.size), b.copyOfRange(i, b.size))
+        }
+        val a = jpg(5000); assertSame(a, Jpeg.pad(a, 4000))
+    }
+    @Test fun `both limits of every document's form are met`() {
+        for (o in Docs.all.mapNotNull { it.online } + OnlineSpec.signature) for (perQuality in listOf(40, 900, 9000)) {
+            val r = Jpeg.within(o.maxKb, o.minKb) { q -> jpg(perQuality * q) }
+            if (!r.fits) { assertTrue(20 * perQuality > o.maxKb * 1000); continue }
+            assertTrue("$o ${r.bytes.size}", r.bytes.size >= o.minKb * 1024); if (o.maxKb > 0) assertTrue(r.bytes.size <= o.maxKb * 1000)
+        }
+    }
+    @Test fun `typed numbers become a form and back, and impossible ones are refused`() {
+        for (o in Docs.all.mapNotNull { it.online }) { assertEquals(o, OnlineSpec.typed(o.typed())); assertTrue(o.valid) }
+        assertFalse(OnlineSpec.typed(listOf("200", "230", "50", "20")).valid); assertFalse(OnlineSpec.typed(listOf("", "230", "", "")).valid); assertTrue(OnlineSpec.typed(listOf("200", "230", "20", "")).valid)
+    }
+    @Test fun `a head just over the limit is never described with an allowed number`() {
+        val d = Docs.byId("in-passport"); val f = face(head = 900f, cy = 900f); val fit = Fit.toDocument(f, d, Edit(cut = true), 1500, 2000)
+        val e = fit.copy(scale = fit.scale * 38.7f / Fit.headMm(f, d, fit, 1500, 2000)); val k = Checks.run(f, d, e, calm, 1500, 2000).first { it.title.startsWith("Head") }
+        assertEquals("Head is too large", k.title); assertTrue(k.detail, "38.7 mm" in k.detail)
+    }
+    @Test fun `work can be stored and read back`() {
+        val e = Edit(cut = true, scale = 1.7f, lipsAt = Nudge(.1f), caption = true, lines = listOf(CaptionLine(true, "Asha"), CaptionLine(false, "")))
+        val out = java.io.ByteArrayOutputStream(); java.io.ObjectOutputStream(out).writeObject(e)
+        assertEquals(e, java.io.ObjectInputStream(out.toByteArray().inputStream()).readObject())
+    }
+
+    @Test fun `a form of another shape leaves a gap only when the photo is too narrow for it`() {
+        val d = Docs.byId("in-form"); fun gap(e: Edit, o: OnlineSpec) = d.shaped(o).let { Fit.leavesGap(Fit.reframe(e, d, it, 1500, 2000), 1500, 2000, it) }
+        assertFalse(gap(Edit(scale = 1.4f), d.online!!)); assertTrue(gap(Edit(), OnlineSpec(600, 300))); assertFalse(gap(Edit(), OnlineSpec(200, 257)))
+    }
+
+    // ---------------------------------------------------------------- signature
+    private val pen = 0xFF2A3A78.toInt()
+    /** Paper that is bright on the left and in shadow on the right, with [on] drawn over it. */
+    private fun sheet(w: Int, h: Int, on: (Int, Int) -> Int?) = IntArray(w * h) { i -> on(i % w, i / w) ?: (235 - 110 * (i % w) / w).let { rgb(it, it, it) } }
+    private fun stroke(x: Int, y: Int) = x in 100..500 && kotlin.math.abs(y - (150 + 40 * sin(x / 40.0))) < 4
+    @Test fun `a signature is lifted off unevenly lit paper`() {
+        val s = Signature.lift(sheet(600, 300) { x, y -> pen.takeIf { stroke(x, y) } }, 600, 300)!!
+        assertTrue("${s.left},${s.top} ${s.w}x${s.h}", s.left in 97..103 && s.w in 396..406 && s.top in 103..110 && s.h in 82..95)
+        for (x in 105..495 step 5) { val y = (150 + 40 * sin(x / 40.0)).toInt(); assertTrue("ink at $x", s.ink[(y - s.top) * s.w + x - s.left] > .9f) }
+        assertTrue("paper in the shadow is clean", (0 until s.h).none { y -> val x = 480 - s.left; !stroke(480, y + s.top) && s.ink[y * s.w + x] > .1f })
+    }
+    @Test fun `dust, the table and blank paper are not a signature`() {
+        val s = Signature.lift(sheet(600, 300) { x, y -> if (x < 40) rgb(60, 40, 30) else if (x in 560..561 && y in 20..21) pen else pen.takeIf { stroke(x, y) } }, 600, 300)!!
+        assertTrue("${s.left} ${s.w}", s.left in 97..103 && s.w in 396..406)
+        assertNull(Signature.lift(sheet(600, 300) { _, _ -> null }, 600, 300))
+    }
 }

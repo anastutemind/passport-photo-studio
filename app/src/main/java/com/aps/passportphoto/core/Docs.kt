@@ -2,7 +2,16 @@ package com.aps.passportphoto.core
 
 
 /** What an online form accepts. Zero means "no limit known". */
-data class OnlineSpec(val w: Int, val h: Int, val minKb: Int = 0, val maxKb: Int = 0)
+data class OnlineSpec(val w: Int, val h: Int, val minKb: Int = 0, val maxKb: Int = 0) {
+    val valid get() = w in 50..4000 && h in 50..4000 && (maxKb == 0 || minKb < maxKb)
+    companion object {
+        /** What exam and bank forms in India usually ask of a signature. */
+        val signature = OnlineSpec(140, 60, 10, 20)
+        /** From the four boxes on screen: width, height, least and most KB. Empty means no limit. */
+        fun typed(t: List<String>) = t.map { it.toIntOrNull() ?: 0 }.let { OnlineSpec(it[0], it[1], it[2], it[3]) }
+    }
+    fun typed() = listOf(w, h, minKb, maxKb).map { if (it == 0) "" else "$it" }
+}
 
 /**
  * One document photo. Head sizes are chin to crown in millimetres, as the issuing office states them;
@@ -22,6 +31,11 @@ data class DocSpec(
     val title get() = if (country.isEmpty()) name else "$country $name"
 }
 
+/** The same document in the shape of an online form: the height stays, the sides move. */
+fun DocSpec.shaped(o: OnlineSpec) = copy(w = h * o.w / o.h)
+
+/** To a tenth of a millimetre, so a head just over the limit never reads as if it were inside. */
+fun tenth(v: Float): String = mm(kotlin.math.round(v * 10) / 10f)
 fun mm(v: Float): String = if (v % 1f == 0f) v.toInt().toString() else v.toString()
 
 object Docs {

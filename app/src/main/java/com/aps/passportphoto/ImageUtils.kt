@@ -12,11 +12,6 @@ import kotlin.math.round
 
 object ImageUtils {
 
-    const val DPI = 300f
-
-    /** Convert millimetres to pixels at print DPI. */
-    fun mmToPx(mm: Float): Int = round(mm / 25.4f * DPI).toInt()
-
     /** A new bitmap wearing [alpha]'s transparency over [src]'s colours, at [src]'s full size. */
     fun wear(src: Bitmap, alpha: ByteArray, w: Int, h: Int): Bitmap {
         val px = IntArray(w * h) { (alpha[it].toInt() and 0xFF) shl 24 }
@@ -67,32 +62,6 @@ object ImageUtils {
         cm.postConcat(contrastM)
         cm.postConcat(brightM)
         return cm
-    }
-
-    /**
-     * Refine a segmentation matte so hair/edges blend on any background. Pure per-pixel O(n)
-     * (no neighbourhood erosion, so it cannot run out of memory on full-resolution mattes):
-     * trims the soft halo by cutting low alpha, hardens the transition, and decontaminates the
-     * remaining semi-transparent edge colour. [amount] ~0..6.
-     */
-    fun refineMatte(src: Bitmap, amount: Float): Bitmap {
-        val out = src.copy(Bitmap.Config.ARGB_8888, true)
-        if (amount <= 0f) return out
-        val w = out.width; val h = out.height; val n = w * h
-        val px = IntArray(n); out.getPixels(px, 0, w, 0, 0, w, h)
-        val cut = (0.12f + amount * 0.07f).coerceAtMost(0.75f)
-        for (i in 0 until n) {
-            val p = px[i]
-            val a = (p ushr 24) and 0xFF
-            if (a == 0 || a == 255) continue
-            val tt = (((a / 255f) - cut) / (1f - cut)).coerceIn(0f, 1f)
-            val na = (tt * tt * (3f - 2f * tt) * 255f).toInt().coerceIn(0, 255)
-            var cr = (p shr 16) and 0xFF; var cg = (p shr 8) and 0xFF; var cb = p and 0xFF
-            if (na in 1..235) { cr = (cr * 0.85f).toInt(); cg = (cg * 0.85f).toInt(); cb = (cb * 0.85f).toInt() }
-            px[i] = (na shl 24) or (cr shl 16) or (cg shl 8) or cb
-        }
-        out.setPixels(px, 0, w, 0, 0, w, h)
-        return out
     }
 
     /**
@@ -174,38 +143,6 @@ object ImageUtils {
             val ng = (g + (fG - g) * k).toInt().coerceIn(0, 255)
             val nb = (b + (fB - b) * k).toInt().coerceIn(0, 255)
             px[i] = (a shl 24) or (nr shl 16) or (ng shl 8) or nb
-        }
-        out.setPixels(px, 0, w, 0, 0, w, h)
-        return out
-    }
-
-    fun decontaminateHalo(src: Bitmap, tight: Float, dark: Float): Bitmap {
-        val out = src.copy(Bitmap.Config.ARGB_8888, true)
-        if (tight <= 0f && dark <= 0f) return out
-        val w = out.width; val h = out.height; val n = w * h
-        val px = IntArray(n); out.getPixels(px, 0, w, 0, 0, w, h)        // single pass, no big buffers -> no OOM
-        val cutLow = (0.05f + tight.coerceIn(0f, 1f) * 0.6f).coerceIn(0f, 0.92f)  // wide range for real control
-        val inv = 1f / (1f - cutLow)
-        val darkK = dark.coerceIn(0f, 1f)
-        val tg = tight.coerceIn(0f, 1f)
-        for (i in 0 until n) {
-            val p = px[i]; val a = (p ushr 24) and 0xFF
-            if (a == 0) continue
-            val af = a / 255f
-            val r0 = (p shr 16) and 0xFF; val g0 = (p shr 8) and 0xFF; val b0 = p and 0xFF
-            val luma = r0 * 0.30f + g0 * 0.59f + b0 * 0.11f
-            // CHOKE the soft matte so the broad grey glow narrows (smoothstep remap of alpha)
-            val t = ((af - cutLow) * inv).coerceIn(0f, 1f)
-            var na = (t * t * (3f - 2f * t) * 255f).toInt().coerceIn(0, 255)
-            // bright, non-skin fringe = the hair halo (opaque OR soft)
-            val bright = ((luma - 95f) / 160f).coerceIn(0f, 1f)
-            val halo = luma > 95f && !isSkin(r0, g0, b0)
-            if (halo) na = (na * (1f - tg * bright)).toInt().coerceIn(0, 255)   // fade it transparent
-            // darken what's left: the whole halo (opaque included), or just the soft edge elsewhere
-            val dgate = if (halo) bright else bright * (1f - af)
-            val dk = 1f - darkK * dgate * 0.85f
-            val r = (r0 * dk).toInt().coerceIn(0, 255); val g = (g0 * dk).toInt().coerceIn(0, 255); val b = (b0 * dk).toInt().coerceIn(0, 255)
-            px[i] = (na shl 24) or (r shl 16) or (g shl 8) or b
         }
         out.setPixels(px, 0, w, 0, 0, w, h)
         return out
